@@ -1,0 +1,38 @@
+# The project file for uv. `uv sync` makes the environment and uv.lock pins
+# every package of it, the versions below included. The toolkit is not a
+# package and is run from the checkout: uv makes the environment without
+# installing the project.
+
+[project]
+name = "egohoir-eval"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy==2.5.4",
+    "jsonschema==4.26.0",
+]
+
+# The base environment is `uv sync`; the evaluation environment is
+# `uv sync --group eval`; the test suite needs `--group test` as well.
+# Every version below is the one the organizers' published numbers were
+# computed with, on Python 3.12: move one together with the organizers'
+# environment.
+[dependency-groups]
+eval = [
+    "scipy==1.18.1",
+    "trimesh==5.2.0",
+    "open3d==0.20.0",
+]
+test = [
+    "pytest>=8",
+]
+
+[tool.uv]
+package = false
+
+# Resolved against PyPI on whatever machine runs `uv lock`: a mirror set in
+# the uv configuration of that machine would otherwise be written into uv.lock.
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true

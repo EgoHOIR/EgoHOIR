@@ -1,0 +1,19 @@
+cff-version: 1.2.0
+message: "If you use egohoir-eval, please cite it as below."
+title: egohoir-eval
+authors:
+  - family-names: Wu
+    given-names: Junzhe
+version: 1.0.0
+date-released: "2026-12-01"
+license: MIT
+abstract: >-
+  Public toolkit of the EgoHOIR hand-object benchmark: it obtains the
+  benchmark inputs, specifies the prediction format and its conventions,
+  validates and packages a method's predictions, and carries the
+  evaluator. Benchmark ground truth is not distributed with this toolkit.
+keywords:
+  - hand-object interaction
+  - evaluation
+  - benchmark
+  - computer vision

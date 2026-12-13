@@ -1,0 +1,132 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "egohoir-eval submission manifest",
+  "type": "object",
+  "required": [
+    "schema",
+    "benchmark_id",
+    "method_name",
+    "contact",
+    "training_data_declaration",
+    "files"
+  ],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {
+      "const": "egohoir-eval.submission.v1"
+    },
+    "benchmark_id": {
+      "enum": [
+        "egohoir-v1-native-hand",
+        "egohoir-v1-native-hoi"
+      ]
+    },
+    "method_name": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "method_version": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "paper_url": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "code_url": {
+      "type": "string",
+      "maxLength": 256
+    },
+    "contact": {
+      "type": "string",
+      "minLength": 1,
+      "maxLength": 128
+    },
+    "runtime_metadata": {
+      "type": "object"
+    },
+    "source_manifest": {
+      "type": "object",
+      "additionalProperties": false,
+      "required": [
+        "sha256"
+      ],
+      "properties": {
+        "sha256": {
+          "type": "string",
+          "pattern": "^[0-9a-f]{64}$",
+          "description": "sha256 of the public clip manifest the predictions were built against"
+        },
+        "format": {
+          "enum": [
+            "tsv",
+            "jsonl"
+          ]
+        },
+        "schema": {
+          "type": "string",
+          "maxLength": 64
+        },
+        "dataset_version": {
+          "type": "string",
+          "maxLength": 64
+        }
+      },
+      "description": "which data population the bundle was built for; optional, stamped by tools/pack_submission.py (datasets.manifest.manifest_identity)"
+    },
+    "training_data_declaration": {
+      "type": "object",
+      "required": [
+        "public_sets_used",
+        "source_recordings_used",
+        "evaluated_overlap",
+        "license_acknowledged"
+      ],
+      "additionalProperties": false,
+      "properties": {
+        "public_sets_used": {
+          "type": "array",
+          "items": {
+            "type": "string"
+          }
+        },
+        "source_recordings_used": {
+          "type": "array",
+          "minItems": 1,
+          "items": {
+            "type": "string"
+          }
+        },
+        "evaluated_overlap": {
+          "type": "string",
+          "minLength": 1
+        },
+        "license_acknowledged": {
+          "const": true
+        },
+        "notes": {
+          "type": "string"
+        }
+      }
+    },
+    "files": {
+      "type": "object",
+      "minProperties": 1,
+      "additionalProperties": {
+        "type": "object",
+        "required": [
+          "path"
+        ],
+        "additionalProperties": false,
+        "properties": {
+          "path": {
+            "type": "string",
+            "pattern": "^[A-Za-z0-9._/-]+\\.npz$",
+            "description": "bundle-relative .npz path; the packager emits predictions/<clip_id>.npz"
+          }
+        }
+      }
+    }
+  }
+}

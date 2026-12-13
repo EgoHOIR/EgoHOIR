@@ -1,0 +1,129 @@
+name: ci
+
+on:
+  push:
+  pull_request:
+
+concurrency:
+  group: ${{ github.workflow }}-${{ github.ref }}
+  cancel-in-progress: true
+
+jobs:
+  tests:
+    # The suite in the environment the README tells a participant to make:
+    # `uv sync --group eval --group test`, from uv.lock, on the Python that
+    # .python-version names. uv.lock has to be current with pyproject.toml.
+    runs-on: ubuntu-latest
+    env:
+      # the toolkit cannot build a clip without ffmpeg: a missing binary must
+      # fail here, never skip
+      EGOHOIR_REQUIRE_FFMPEG: "1"
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install system dependencies (ffmpeg; system libraries for open3d, headless)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg libgl1 libegl1 libgomp1
+      - name: Install uv
+        run: pip install uv
+      - name: uv.lock is current with pyproject.toml
+        run: uv lock --check
+      - name: The evaluation environment and the test runner
+        run: uv sync --group eval --group test
+      - name: Test suite (evaluator + tools + scoring + benchmark + dataset toolkit + public manifest)
+        run: uv run --group eval --group test python -m pytest -q
+
+  base-environment:
+    # A participant who only prepares data, validates predictions and builds
+    # a submission runs `uv sync` alone: no scipy, trimesh, open3d or pytest.
+    # This job proves that path stays importable and complete.
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install system dependencies (ffmpeg)
+        run: sudo apt-get update && sudo apt-get install -y ffmpeg
+      - name: Install uv
+        run: pip install uv
+      - name: The base environment
+        run: uv sync
+      - name: The evaluation libraries are absent
+        run: uv run python -c "import importlib.util as u; missing = [m for m in ('scipy', 'trimesh', 'open3d', 'matplotlib', 'pytest') if u.find_spec(m) is not None]; assert not missing, missing"
+      - name: Dataset toolkit imports and the download plan
+        run: |
+          uv run python -c "import datasets.prepare, datasets.verify, datasets.download, datasets.manifest"
+          uv run python datasets/prepare.py --plan
+      - name: Synthetic demo through the participant's path
+        run: |
+          uv run python example/synthetic/generate_demo.py --output /tmp/synthetic
+          mkdir -p /tmp/predictions
+          cp /tmp/synthetic/prediction.npz /tmp/predictions/demo.npz
+          uv run python - <<'PYEOF'
+          import json, pathlib
+          declaration = json.loads(pathlib.Path("schemas/declaration.example.json").read_text())
+          declaration.update({"public_sets_used": [], "source_recordings_used": ["none"],
+                              "evaluated_overlap": "none", "license_acknowledged": True, "notes": "ci smoke"})
+          pathlib.Path("/tmp/declaration.json").write_text(json.dumps(declaration))
+          PYEOF
+          uv run python tools/validate_predictions.py --predictions /tmp/predictions \
+              --manifest /tmp/synthetic/demo_manifest.tsv --benchmark egohoir-v1-native-hoi
+          uv run python tools/pack_submission.py --predictions /tmp/predictions \
+              --manifest /tmp/synthetic/demo_manifest.tsv --benchmark egohoir-v1-native-hoi \
+              --method-name ci-smoke --contact ci@example.org \
+              --declaration /tmp/declaration.json --output /tmp/submission.zip
+          uv run python tools/validate_submission.py /tmp/submission.zip \
+              --manifest /tmp/synthetic/demo_manifest.tsv
+
+  release-hygiene:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - name: Release content audit
+        # The tracked tree is exactly the release allowlist, and no release file
+        # carries a credential, a data payload or a private evaluation asset.
+        # A check of the content only — independent of the functional jobs, and
+        # it needs nothing but the standard library.
+        run: python3 -m tests.test_release_audit
+      - uses: actions/setup-python@v5
+        with:
+          python-version: "3.12"
+      - name: Install system dependencies (system libraries for open3d, headless)
+        run: sudo apt-get update && sudo apt-get install -y libgl1 libegl1 libgomp1
+      - name: Install uv
+        run: pip install uv
+      - name: The evaluation environment
+        run: uv sync --group eval
+      - name: Demo bundle passes the submission gate
+        run: |
+          uv run python example/synthetic/generate_demo.py --output /tmp/synthetic
+          uv run python - <<'EOF'
+          import json, pathlib, shutil, subprocess, sys, tempfile
+          demo = pathlib.Path("/tmp/synthetic")
+          with tempfile.TemporaryDirectory() as tmp:
+              bundle = pathlib.Path(tmp) / "bundle"
+              predictions = bundle / "predictions"
+              predictions.mkdir(parents=True)
+              shutil.copy(demo / "prediction.npz", predictions / "demo.npz")
+              (bundle / "manifest.json").write_text(json.dumps({
+                  "schema": "egohoir-eval.submission.v1",
+                  "benchmark_id": "egohoir-v1-native-hoi",
+                  "method_name": "ci-smoke",
+                  "contact": "ci@example.org",
+                  "training_data_declaration": {
+                      "public_sets_used": [], "source_recordings_used": ["none"],
+                      "evaluated_overlap": "none", "license_acknowledged": True, "notes": ""},
+                  "files": {"demo": {"path": "predictions/demo.npz"}},
+              }))
+              subprocess.run([sys.executable, "tools/validate_submission.py", str(bundle),
+                              "--manifest", str(demo / "demo_manifest.tsv")], check=True)
+          EOF
+      - name: Evaluator runs on the synthetic demo
+        run: |
+          uv run python example/synthetic/generate_demo.py --output /tmp/synthetic
+          uv run --group eval python evaluate.py /tmp/synthetic/prediction.npz /tmp/synthetic/ground_truth.npz --output report.json
+          mkdir -p /tmp/predictions && cp /tmp/synthetic/prediction.npz /tmp/predictions/demo.npz
+          uv run --group eval python evaluate_benchmark.py --benchmark egohoir-v1-native-hoi --manifest /tmp/synthetic/reference.jsonl \
+              --predictions /tmp/predictions --track hand_object --output /tmp/results
