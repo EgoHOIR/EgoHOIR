@@ -7,7 +7,10 @@ Usage (organizer side, the manifest carries the private GT references):
       --manifest reference_manifest.jsonl \
       --predictions ./predictions \
       --track hand_object \
-      --output ./results
+      --output ./results \
+      [--jobs N]
+
+With --jobs above 1 the clips are evaluated in worker processes; the numbers are the same.
 
 The manifest is a JSONL file, one record per clip:
 
@@ -37,6 +40,8 @@ from __future__ import annotations
 
 import argparse
 import json
+import multiprocessing
+import os
 import platform
 import sys
 import time
@@ -153,6 +158,12 @@ def evaluate_clip(record: dict, prediction_path: Path | None, seeds: SeedSet) ->
     return outcome
 
 
+def _evaluate_clip_job(job: tuple) -> dict:
+    """One clip in a worker process (``--jobs`` greater than 1): the same evaluate_clip as in one process."""
+    record, prediction_path, seeds = job
+    return evaluate_clip(record, prediction_path, seeds)
+
+
 def reference_hand_frames(record: dict) -> int:
     """The clip's GT-annotated hand-frame instances, read from the reference file: the weight of a clip in the
     hand-only track's score — the count an evaluation of the clip reports as ``expected_count``."""
@@ -216,7 +227,7 @@ def _per_clip_records(population: dict, clips: list[dict]) -> list[dict]:
 
 def run_benchmark(benchmark_id: str, manifest_path: Path, predictions_dir: Path,
                   track: str, output_dir: Path,
-                  seed_set: str | SeedSet | None = None) -> dict:
+                  seed_set: str | SeedSet | None = None, jobs: int = 1) -> dict:
     if track not in TRACKS:
         raise SystemExit(f"unknown track: {track!r} (expected one of {TRACKS})")
     try:
@@ -231,11 +242,17 @@ def run_benchmark(benchmark_id: str, manifest_path: Path, predictions_dir: Path,
         if path.name[:-4] not in {record["clip_id"] for record in manifest}
     )
 
-    clips: list[dict] = []
     started = time.time()
-    for record in manifest:
-        prediction_path = predictions_dir / f"{record['clip_id']}.npz"
-        clips.append(_clip_record(record, evaluate_clip(record, prediction_path, seeds), track))
+    work = [(record, predictions_dir / f"{record['clip_id']}.npz", seeds) for record in manifest]
+    if jobs > 1:
+        # clips in worker processes, the evaluator itself unchanged: no clip's result depends on another's
+        for name in ("OMP_NUM_THREADS", "OPENBLAS_NUM_THREADS", "MKL_NUM_THREADS"):   # one BLAS thread a process
+            os.environ[name] = "1"
+        with multiprocessing.get_context("spawn").Pool(jobs) as pool:
+            outcomes = pool.map(_evaluate_clip_job, work, chunksize=1)
+    else:
+        outcomes = [evaluate_clip(record, prediction_path, seeds) for record, prediction_path, seeds in work]
+    clips = [_clip_record(record, outcome, track) for record, outcome in zip(manifest, outcomes)]
     elapsed = round(time.time() - started, 3)
 
     population = score_population(clips, track, population=len(manifest))
@@ -324,9 +341,13 @@ def main(argv: list[str] | None = None) -> int:
     parser.add_argument("--output", required=True, type=Path)
     parser.add_argument("--seed-set", default=None, metavar="NAME_OR_FILE",
                         help="seed set: a name bundled under seeds/ (default public-v1) or a path to a seed-set file")
+    parser.add_argument("--jobs", type=int, default=1,
+                        help="clips evaluated at a time, in worker processes (default: %(default)s; the numbers are the same)")
     args = parser.parse_args(argv)
+    if args.jobs < 1:
+        raise SystemExit("--jobs must be >= 1")
     summary = run_benchmark(args.benchmark, args.manifest, args.predictions,
-                            args.track, args.output, args.seed_set)
+                            args.track, args.output, args.seed_set, args.jobs)
     print(json.dumps({
         "status": summary["status"],
         "benchmark_id": summary["benchmark_id"],

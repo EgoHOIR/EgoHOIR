@@ -79,7 +79,9 @@ EgoHOIR 在同样的 522 个切片上评两条赛道：
 
 两种环境，都由 uv 在仓库目录里建：`uv sync` 生成 `.venv`——无论机器上装的是什么都用
 Python 3.12——每个包都是 [`uv.lock`](uv.lock) 里固定的版本。评测环境的五个包，用的就是
-组织方已发布数字所用的那一套版本。uv 本身用 `pip install uv` 或包管理器安装。
+组织方已发布数字所用的那一套版本。uv 本身是一个单独的二进制，安装它不需要 Python：
+macOS / Linux 用 `curl -LsSf https://astral.sh/uv/install.sh | sh`，Windows 用
+`powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`；已有 pip 用 `pip install uv`，macOS 也可 `brew install uv`。
 
 ```bash
 uv sync                  # 基础：准备数据、校验预测、生成并检查提交包
@@ -259,7 +261,7 @@ python evaluate.py $D/syn/prediction.npz $D/syn/ground_truth.npz --output $D/rep
 ```
 
 `report.json` 是单个切片的结果，`results/summary.json` 是整个总体的分数。
-评测器的随机采样由一套 seed 固定（`--seed-set`，默认 `public-v1`）；正式评分用
+片段默认一个接一个评测；`--jobs N` 用 N 个进程同时评，数字不变。评测器的随机采样由一套 seed 固定（`--seed-set`，默认 `public-v1`）；正式评分用
 组织方的那一套，所以本地的逐片数字可能与正式结果有出入。这样得到的是本地结果，
 不是正式结果。示例的完整走法见
 [`example/synthetic/README.md`](example/synthetic/README.md)。

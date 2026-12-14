@@ -25,7 +25,11 @@ from example.synthetic.generate_demo import generate_ground_truth, perturb
 HAND_KEYS = ("hand_joints", "hand_valid")
 OBJECT_KEYS = ("object_vertices", "object_faces", "object_pose", "object_valid")
 
-_SYNTH_DIR = Path(tempfile.mkdtemp(prefix="egohoir-synth-"))
+# A directory outside the tree for the synthetic files. The TemporaryDirectory
+# object stays bound to a name: while it lives the directory lives, and it goes
+# when the interpreter exits — a plain mkdtemp stayed in the temp dir for good.
+_SYNTH = tempfile.TemporaryDirectory(prefix="egohoir-synth-", ignore_cleanup_errors=True)
+_SYNTH_DIR = Path(_SYNTH.name)
 _GT = generate_ground_truth()
 _PRED = perturb(_GT)
 
@@ -728,10 +732,7 @@ def test_unfilled_declaration_template_is_rejected(tmp_path):
     import shutil
     import subprocess
     import sys
-    demo = Path(tempfile.gettempdir()) / "egohoir-final-decl-test"
-    if demo.is_dir():
-        shutil.rmtree(demo)
-    demo.mkdir(parents=True)
+    demo = tmp_path / "demo"
     demo_pred = demo / "synthetic" / "prediction.npz"
     subprocess.run([sys.executable, str(ROOT / "example" / "synthetic" /
                                         "generate_demo.py"),

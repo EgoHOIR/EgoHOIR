@@ -31,7 +31,11 @@ HAND_KEYS = ("hand_joints", "hand_valid")
 OBJECT_KEYS = ("object_vertices", "object_faces", "object_pose", "object_valid")
 LANE_NA_METRICS = ("mpjpe_cam", "mpjpe_rr", "D_N", "D_V", "D_L", "D_HO_V", "D_HO_L")
 
-_SYNTH_DIR = Path(tempfile.mkdtemp(prefix="egohoir-synth-"))
+# A directory outside the tree for the synthetic files. The TemporaryDirectory
+# object stays bound to a name: while it lives the directory lives, and it goes
+# when the interpreter exits — a plain mkdtemp stayed in the temp dir for good.
+_SYNTH = tempfile.TemporaryDirectory(prefix="egohoir-synth-", ignore_cleanup_errors=True)
+_SYNTH_DIR = Path(_SYNTH.name)
 
 
 def _write_npz(path: Path, arrays: dict) -> Path:
@@ -1013,7 +1017,9 @@ if str(ROOT) not in sys.path:
 from evaluate_benchmark import run_benchmark
 from example.synthetic.generate_demo import generate_ground_truth, perturb
 
-_SYNTH_DIR = Path(tempfile.mkdtemp(prefix="egohoir-synth-"))
+# A second directory for this section's files; the first one (_SYNTH) is still in use above.
+_SYNTH_2 = tempfile.TemporaryDirectory(prefix="egohoir-synth-", ignore_cleanup_errors=True)
+_SYNTH_DIR = Path(_SYNTH_2.name)
 
 
 _GT = generate_ground_truth()
@@ -1077,6 +1083,17 @@ def test_benchmark_hand_track_on_demo(manifest, tmp_path):
     for name, error in (("mpjpe_cam", 0.008), ("mpjpe_rr", 0.0)):
         assert summary["metric_means"][name] == {"mean_m": pytest.approx(error), "clips": 1,
                                                  "hand_frame_mean_m": pytest.approx(error), "valid_hand_frames": 300}
+
+
+def test_benchmark_in_worker_processes_gives_the_same_numbers(manifest, tmp_path):
+    """`--jobs` above 1 evaluates the clips in worker processes: the same per-clip records and summary,
+    the elapsed time apart."""
+    predictions = _copy_prediction(tmp_path / "predictions")
+    one = run_benchmark("egohoir-v1-native-hand", manifest, predictions, "hand", tmp_path / "one")
+    many = run_benchmark("egohoir-v1-native-hand", manifest, predictions, "hand", tmp_path / "many", jobs=2)
+    assert (tmp_path / "many" / "per_clip.jsonl").read_text() == (tmp_path / "one" / "per_clip.jsonl").read_text()
+    del one["elapsed_seconds"], many["elapsed_seconds"]
+    assert many == one
 
 
 def test_hand_track_summary_weighs_the_mean_error_by_valid_hand_frames(tmp_path):

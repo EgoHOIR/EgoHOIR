@@ -143,6 +143,7 @@ APPROVED_URLS = (
     ("http", "json-schema.org", "/draft-07/"),
     ("https", "example.org", "/"),       # placeholder addresses in the tests
     ("https", "pypi.org", "/simple"),    # the index uv.lock is resolved against, named in pyproject.toml
+    ("https", "astral.sh", "/uv/"),      # uv's own installer, named in the READMEs
     ("https", "files.pythonhosted.org", "/packages/"),   # the distributions uv.lock names, with their hashes
 )
 _LOOPBACK = {"127.0.0.1", "localhost", "::1"}

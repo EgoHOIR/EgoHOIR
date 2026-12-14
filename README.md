@@ -88,7 +88,10 @@ Two environments, and uv makes either in the checkout: `uv sync` creates
 `.venv` — on Python 3.12 whatever the machine has — with every package at the
 version [`uv.lock`](uv.lock) fixes. For the five packages of the evaluation
 environment those are the versions the organizers' published numbers were
-computed with. uv itself comes from `pip install uv` or a package manager.
+computed with. uv itself is a single binary and needs no Python to install:
+`curl -LsSf https://astral.sh/uv/install.sh | sh` on macOS and Linux,
+`powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"` on Windows;
+with pip, `pip install uv`; with Homebrew, `brew install uv`.
 
 ```bash
 uv sync                  # base: preparing the dataset, validating predictions, building and checking a submission
@@ -312,7 +315,9 @@ python evaluate.py $D/syn/prediction.npz $D/syn/ground_truth.npz --output $D/rep
 ```
 
 `report.json` holds the results of one clip; `results/summary.json`
-holds the score over the population. The evaluator's random draws are
+holds the score over the population. Clips are evaluated one after another;
+`--jobs N` evaluates N at a time in worker processes and gives the same
+numbers. The evaluator's random draws are
 fixed by a seed set (`--seed-set`, default `public-v1`); formal scoring
 uses the organizers' set, so local per-clip numbers can differ from
 the official ones. A result obtained this way is a local result,

@@ -24,7 +24,11 @@ from eval.core.registration import RealGeometryError, _registration_acceptance
 from evaluate import evaluate
 from example.synthetic.generate_demo import generate_ground_truth
 
-_DIR = Path(tempfile.mkdtemp(prefix="egohoir-depth-"))
+# A directory outside the tree for the synthetic reference. The TemporaryDirectory
+# object stays bound to a name: while it lives the directory lives, and it goes
+# when the interpreter exits — a plain mkdtemp stayed in the temp dir for good.
+_TMP = tempfile.TemporaryDirectory(prefix="egohoir-depth-", ignore_cleanup_errors=True)
+_DIR = Path(_TMP.name)
 
 
 def _write(path: Path, arrays: dict) -> Path:
