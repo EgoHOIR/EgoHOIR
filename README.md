@@ -15,8 +15,8 @@ and read the complete evaluation and scoring algorithms.
 [![🚀 Quick start](https://img.shields.io/badge/%F0%9F%9A%80-Quick%20start-2ea44f?style=for-the-badge)](#-get-started)
 [![📖 SPEC](https://img.shields.io/badge/%F0%9F%93%96-SPEC-2ea44f?style=for-the-badge)](SPEC.md)
 [![📜 Protocol](https://img.shields.io/badge/%F0%9F%93%9C-Protocol-2ea44f?style=for-the-badge)](PROTOCOL.md)
-[![📦 Data](https://img.shields.io/badge/%F0%9F%93%A6-Data-2ea44f?style=for-the-badge)](datasets/README.md)
-[![🧪 Demo](https://img.shields.io/badge/%F0%9F%A7%AA-Demo-2ea44f?style=for-the-badge)](example/synthetic/README.md)
+[![📦 Data](https://img.shields.io/badge/%F0%9F%93%A6-Data-2ea44f?style=for-the-badge)](docs/datasets.md)
+[![🧪 Demo](https://img.shields.io/badge/%F0%9F%A7%AA-Demo-2ea44f?style=for-the-badge)](docs/synthetic-demo.md)
 [![中文](https://img.shields.io/badge/lang-%E4%B8%AD%E6%96%87-blue?style=for-the-badge)](README_cn.md)
 
 </div>
@@ -35,9 +35,9 @@ The repository has three parts:
 
 | module | what it does | entry points |
 |:---|:---|:---|
-| 📦&nbsp;**Dataset** | obtains and builds the 522 standard input clips | `datasets/prepare.py`, `datasets/verify.py` — guide: [`datasets/README.md`](datasets/README.md) |
-| 📤&nbsp;**Submission** | validates predictions and builds a standard submission | `tools/validate_predictions.py`, `tools/pack_submission.py`, `tools/validate_submission.py` |
-| 📊&nbsp;**Evaluation** | the public evaluation algorithms and scoring | `evaluate.py`, `evaluate_benchmark.py` |
+| 📦&nbsp;**Dataset** | obtains and builds the 522 standard input clips | `egohoir-prepare`, `egohoir-verify` — guide: [`docs/datasets.md`](docs/datasets.md) |
+| 📤&nbsp;**Submission** | validates predictions and builds a standard submission | `egohoir-validate-predictions`, `egohoir-pack`, `egohoir-validate-submission` |
+| 📊&nbsp;**Evaluation** | the public evaluation algorithms and scoring | `egohoir-evaluate`, `egohoir-evaluate-benchmark` |
 
 ## 🧭 What it measures
 
@@ -64,7 +64,7 @@ hand frame (`hand_frame_mean_m`), the figure the leaderboard reports.
 
 **Data.** 522 clips of at most 150 frames (75,391 frames in all) from four
 public datasets, listed in the frozen Source Manifest
-[`datasets/manifests/source_manifest.tsv`](datasets/manifests/source_manifest.tsv)
+[`src/egohoir_eval/datasets/manifests/source_manifest.tsv`](src/egohoir_eval/datasets/manifests/source_manifest.tsv)
 (the EgoHOIR v1 data, frozen on 2026-12-03). That one file is the roster
 for obtaining the clips and for validating predictions. No GT geometry,
 masks, intrinsics or depth are provided. Participation rules:
@@ -76,7 +76,7 @@ masks, intrinsics or depth are provided. Participation rules:
 | HOI4D | 133 | `camera1` | 1920×1080 | 15 | [official site](https://hoi4d.github.io/) |
 | H2O | 60 | egocentric `cam4` | 1280×720 | 30 | [registration](https://h2odataset.ethz.ch/) |
 | FPHA | 48 | RealSense SR300 color | 1920×1080 | 30 | [request form](https://github.com/guiggh/hand_pose_action) |
-| **all** | **522** | | | | details: [`datasets/README.md`](datasets/README.md) |
+| **all** | **522** | | | | details: [`docs/datasets.md`](docs/datasets.md) |
 
 ---
 
@@ -86,35 +86,34 @@ masks, intrinsics or depth are provided. Participation rules:
 
 Two environments, and uv makes either in the checkout: `uv sync` creates
 `.venv` — on Python 3.12 whatever the machine has — with every package at the
-version [`uv.lock`](uv.lock) fixes. For the five packages of the evaluation
-environment those are the versions the organizers' published numbers were
-computed with. uv itself is a single binary and needs no Python to install:
+version [`uv.lock`](uv.lock) fixes, and installs the toolkit into it with its
+commands. For the four packages of the evaluation environment those are the
+versions the organizers' published numbers were computed with. uv itself is a
+single binary and needs no Python to install:
 `curl -LsSf https://astral.sh/uv/install.sh | sh` on macOS and Linux,
 `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"` on Windows;
 with pip, `pip install uv`; with Homebrew, `brew install uv`.
 
 ```bash
-uv sync                  # base: preparing the dataset, validating predictions, building and checking a submission
-uv sync --group eval     # evaluation: evaluate.py, evaluate_benchmark.py, and the test suite (the base packages included)
-source .venv/bin/activate   # from here on, every `python …` below runs in that environment
+uv sync --locked              # base: preparing the dataset, validating predictions, building and checking a submission
+uv sync --locked --group eval # evaluation: egohoir-evaluate, egohoir-evaluate-benchmark (the base packages included)
 ```
 
-Without activating, a command runs through uv: `uv run --group eval python
-evaluate.py …`.
+Nothing is activated. Every command below is `uv run <command>`, run in the
+checkout: uv uses the environment it finds there and makes sure the toolkit is
+installed in it. The evaluation commands name their group themselves
+(`uv run --group eval egohoir-evaluate …`), so they add what they need to
+whichever of the two environments was made.
 
-System dependencies, separate from the Python packages:
+System dependencies, separate from the Python packages: `ffmpeg` and `ffprobe`
+on PATH (Debian/Ubuntu `apt-get install ffmpeg`, macOS `brew install ffmpeg`).
+Every build step needs them except `--format frames` for HOT3D and FPHA, which
+copies the official frames byte for byte; `egohoir-verify` always needs
+`ffprobe`.
 
-- `ffmpeg` and `ffprobe` on PATH (Debian/Ubuntu `apt-get install ffmpeg`,
-  macOS `brew install ffmpeg`). Every build step needs them except
-  `--format frames` for HOT3D and FPHA, which copies the official frames
-  byte for byte; `datasets/verify.py` always needs `ffprobe`.
-- On Linux, the libraries Open3D loads when headless (evaluation
-  environment only; Debian/Ubuntu `apt-get install libgl1 libegl1 libgomp1`).
-
-Test suite (evaluation environment): `uv sync --group eval --group test`,
-then `uv run --group eval --group test python -m pytest -q`. Tests that need
-`ffmpeg` are skipped when it is absent; set `EGOHOIR_REQUIRE_FFMPEG=1` to
-make them fail instead (the CI does).
+Test suite: `uv sync --locked --group eval --group test`, then
+`uv run pytest -q`. Tests that need `ffmpeg` are skipped when it is absent; set
+`EGOHOIR_REQUIRE_FFMPEG=1` to make them fail instead (the CI does).
 
 ### 2 · Run the whole path once, without any data
 
@@ -123,24 +122,23 @@ prediction from the format check to the submission gate in the base
 environment (`numpy` only):
 
 ```bash
-source .venv/bin/activate   # the environment made in step 1 (either one)
 D=/tmp/egohoir-demo && mkdir -p $D/predictions
 
 # a clip, a prediction for it and its synthetic reference
-python example/synthetic/generate_demo.py --output $D/syn
+uv run egohoir-demo --output $D/syn
 cp $D/syn/prediction.npz $D/predictions/demo.npz
 
 # format check against the manifest, no GT needed
-python tools/validate_predictions.py \
+uv run egohoir-validate-predictions \
     --predictions $D/predictions \
     --manifest $D/syn/demo_manifest.tsv \
     --benchmark egohoir-v1-native-hoi
 
 # your training-data declaration: copy the template and fill it in truthfully
-cp schemas/declaration.example.json $D/declaration.json
+cp src/egohoir_eval/schemas/declaration.example.json $D/declaration.json
 
 # build submission.zip: the packager validates first, then re-verifies the archive
-python tools/pack_submission.py \
+uv run egohoir-pack \
     --predictions $D/predictions \
     --manifest $D/syn/demo_manifest.tsv \
     --benchmark egohoir-v1-native-hoi \
@@ -149,7 +147,7 @@ python tools/pack_submission.py \
     --output $D/submission.zip
 
 # the gate on the finished ZIP — the same check the organizers run
-python tools/validate_submission.py $D/submission.zip \
+uv run egohoir-validate-submission $D/submission.zip \
     --manifest $D/syn/demo_manifest.tsv
 ```
 
@@ -161,10 +159,10 @@ not benchmark GT, and nothing run on it is an official result.
 ### 3 · Get the data
 
 ```bash
-python datasets/prepare.py --plan                            # what is needed; fetches and builds nothing
-python datasets/prepare.py --dataset all --output egohoir-data
-python datasets/verify.py --root egohoir-data                # data integrity of what you built
-python datasets/verify.py --root egohoir-data --dataset fpha # one dataset only
+uv run egohoir-prepare --plan                           # what is needed; fetches and builds nothing
+uv run egohoir-prepare --dataset all --output egohoir-data
+uv run egohoir-verify --root egohoir-data               # data integrity of what you built
+uv run egohoir-verify --root egohoir-data --dataset fpha # one dataset only
 ```
 
 HOT3D is downloaded automatically. HOI4D, H2O and FPHA are obtained
@@ -172,8 +170,8 @@ through their official channels — registration or a request form, under
 your own acceptance of their licenses — and placed under `sources/<name>/`;
 the toolkit describes how and never does that step for you. Output modes
 (`video`, the default, and `frames`), disk and time, and troubleshooting:
-[`datasets/README.md`](datasets/README.md). A partial build is a valid
-intermediate state; `verify.py` reports `full_dataset_verified` only when
+[`docs/datasets.md`](docs/datasets.md). A partial build is a valid
+intermediate state; `egohoir-verify` reports `full_dataset_verified` only when
 all 522 clips are present.
 
 ### 4 · Run your model
@@ -261,21 +259,21 @@ refused.
 ```bash
 # 1. debug a prediction directory: a format check against the manifest, no GT.
 #    Missing clips are listed (legal); invalid files and unknown clip ids are rejected.
-python tools/validate_predictions.py \
+uv run egohoir-validate-predictions \
     --predictions ./predictions \
-    --manifest datasets/manifests/source_manifest.tsv \
+    --manifest src/egohoir_eval/datasets/manifests/source_manifest.tsv \
     --benchmark egohoir-v1-native-hoi
 
 # 2. your training-data declaration: copy the template and fill it in truthfully.
 #    It ships with placeholders and license_acknowledged false; the packager
 #    refuses it unfilled and never fills anything in for you.
-cp schemas/declaration.example.json declaration.json
+cp src/egohoir_eval/schemas/declaration.example.json declaration.json
 
 # 3. build submission.zip against the frozen Source Manifest — validates first,
 #    then re-verifies the finished archive
-python tools/pack_submission.py \
+uv run egohoir-pack \
     --predictions ./predictions \
-    --manifest datasets/manifests/source_manifest.tsv \
+    --manifest src/egohoir_eval/datasets/manifests/source_manifest.tsv \
     --benchmark egohoir-v1-native-hoi \
     --method-name "my-method" --contact "me@example.org" \
     --declaration declaration.json \
@@ -285,13 +283,13 @@ python tools/pack_submission.py \
 # 4. the bundle gate on the finished ZIP — the same check the organizers run;
 #    it inspects the archive, validates the manifest against the schema and
 #    every clip against the manifest's population
-python tools/validate_submission.py submission.zip \
-    --manifest datasets/manifests/source_manifest.tsv
+uv run egohoir-validate-submission submission.zip \
+    --manifest src/egohoir_eval/datasets/manifests/source_manifest.tsv
 ```
 
 The result is `manifest.json` + `predictions/<slice_id>.npz`, the only
 submission protocol being `egohoir-eval.submission.v1`
-([`schemas/submission.schema.json`](schemas/submission.schema.json)).
+([`src/egohoir_eval/schemas/submission.schema.json`](src/egohoir_eval/schemas/submission.schema.json)).
 
 The submission channel is opened by the organizers; no address is claimed
 here until it exists, and a local result is not an official result.
@@ -303,26 +301,26 @@ evaluator runs on a reference you are entitled to use:
 
 ```bash
 # one prediction against one reference
-python evaluate.py prediction.npz reference.npz --output report.json
+uv run --group eval egohoir-evaluate prediction.npz reference.npz --output report.json
 
 # a prediction directory over a reference manifest (clip_id, gt_path, frames)
-python evaluate_benchmark.py --benchmark egohoir-v1-native-hoi \
-    --manifest reference_manifest.jsonl --predictions ./predictions \
-    --track hand_object --output ./results
+uv run --group eval egohoir-evaluate-benchmark --benchmark egohoir-v1-native-hoi \
+    --manifest reference_manifest.jsonl --predictions ./predictions --output ./results
 
 # or on the synthetic demo of step 2
-python evaluate.py $D/syn/prediction.npz $D/syn/ground_truth.npz --output $D/report.json
+uv run --group eval egohoir-evaluate $D/syn/prediction.npz $D/syn/ground_truth.npz --output $D/report.json
 ```
 
 `report.json` holds the results of one clip; `results/summary.json`
 holds the score over the population. Clips are evaluated one after another;
 `--jobs N` evaluates N at a time in worker processes and gives the same
-numbers. The evaluator's random draws are
+numbers. `--track` is optional: the benchmark id fixes the track, and
+naming another one is an error. The evaluator's random draws are
 fixed by a seed set (`--seed-set`, default `public-v1`); formal scoring
 uses the organizers' set, so local per-clip numbers can differ from
 the official ones. A result obtained this way is a local result,
 not an official one. The demo walk-through:
-[`example/synthetic/README.md`](example/synthetic/README.md).
+[`docs/synthetic-demo.md`](docs/synthetic-demo.md).
 
 ## ⚙️ How it works
 
@@ -330,9 +328,9 @@ not an official one. The demo walk-through:
                       YOUR SIDE                                              ORGANIZER SIDE
 ──────────────────────────────────────────────────────        ─────────────────────────────────────────────
  ①  Source Manifest — the 522 clips
-     datasets/manifests/source_manifest.tsv
+     src/egohoir_eval/datasets/manifests/source_manifest.tsv
                      │
-                     │  datasets/prepare.py · datasets/verify.py
+                     │  egohoir-prepare · egohoir-verify
                      ▼
  ②  clips/<slice_id>/ — RGB, at most 150 frames
                      │
@@ -340,10 +338,10 @@ not an official one. The demo walk-through:
                      ▼
  ③  predictions/<slice_id>.npz — hands (+ object mesh and pose)
                      │
-                     │  tools/validate_predictions.py · tools/pack_submission.py
+                     │  egohoir-validate-predictions · egohoir-pack
                      ▼
- ④  submission.zip ──────────────────────────────────▶         ⑤  tools/validate_submission.py
-                                                               │  evaluate_benchmark.py
+ ④  submission.zip ──────────────────────────────────▶         ⑤  egohoir-validate-submission
+                                                               │  egohoir-evaluate-benchmark
                                                                │  against the benchmark GT
                                                                ▼
                                                                            the official score
@@ -360,33 +358,37 @@ obtained that way is a local result, not an official one.
 |:---|:---|
 | [`SPEC.md`](SPEC.md) | the tracks, the prediction files and their conventions, what each track is scored on, the submission package — what a participant must follow |
 | [`PROTOCOL.md`](PROTOCOL.md) | participation: roles, tracks, data, submission, the training-data declaration, reporting, disqualification, versioning |
-| [`datasets/README.md`](datasets/README.md) | obtaining the four source datasets, output modes, verification, troubleshooting |
-| [`example/synthetic/README.md`](example/synthetic/README.md) | the procedural demo: generate, validate, package, evaluate |
+| [`docs/datasets.md`](docs/datasets.md) | obtaining the four source datasets, output modes, verification, troubleshooting |
+| [`docs/synthetic-demo.md`](docs/synthetic-demo.md) | the procedural demo: generate, validate, package, evaluate |
 | [`PUBLIC_INTERFACE.md`](PUBLIC_INTERFACE.md) | the interfaces at a glance, for integrators — it only points to the definitions |
-| [`schemas/`](schemas/) | the submission manifest and result report schemas, with examples |
+| [`src/egohoir_eval/schemas/`](src/egohoir_eval/schemas/) | the submission manifest and result report schemas, with examples |
 
 ## 🗂️ Repository layout
 
 ```text
 .
-├── datasets/              the clip roster and the data toolkit
-│   ├── manifests/source_manifest.tsv
-│   ├── prepare.py · verify.py · download.py
-│   └── adapters/          one adapter per source dataset
-├── tools/                 validate_predictions.py · pack_submission.py · validate_submission.py
-├── eval/                  the evaluator's numerical core
-├── evaluate.py            one prediction against one reference
-├── evaluate_benchmark.py  a population against a reference manifest — the scoring entry
-├── schemas/               the submission manifest and result report schemas
-├── example/synthetic/     the procedural demo
+├── src/egohoir_eval/       the toolkit, one package
+│   ├── datasets/           the clip roster (manifests/source_manifest.tsv) and the data toolkit
+│   │   └── adapters/       one adapter per source dataset
+│   ├── tools/              validate_predictions.py · pack_submission.py · validate_submission.py
+│   ├── eval/               the evaluator's numerical core
+│   ├── evaluate.py         one prediction against one reference
+│   ├── evaluate_benchmark.py  a population against a reference manifest — the scoring entry
+│   ├── example/synthetic/  the procedural demo
+│   ├── schemas/            the submission manifest and result report schemas
+│   └── seeds/              the public seed set
+├── docs/                   the dataset guide and the demo walk-through
 └── tests/
 ```
+
+The commands of `uv run` are the `[project.scripts]` of
+[`pyproject.toml`](pyproject.toml): one per entry point of the package.
 
 ## 📄 License and citation
 
 The MIT license ([`LICENSE`](LICENSE)) covers the code of this toolkit
 only. The four source datasets and everything that comes with them remain
 subject to their own licenses and terms of use
-([`datasets/README.md`](datasets/README.md), §2); no third-party dataset
+([`docs/datasets.md`](docs/datasets.md), §2); no third-party dataset
 asset is redistributed with this repository. Citation record:
 [`CITATION.cff`](CITATION.cff).

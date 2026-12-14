@@ -14,8 +14,8 @@
 [![🚀 快速开始](https://img.shields.io/badge/%F0%9F%9A%80-%E5%BF%AB%E9%80%9F%E5%BC%80%E5%A7%8B-2ea44f?style=for-the-badge)](#-快速开始)
 [![📖 SPEC](https://img.shields.io/badge/%F0%9F%93%96-SPEC-2ea44f?style=for-the-badge)](SPEC.md)
 [![📜 协议](https://img.shields.io/badge/%F0%9F%93%9C-%E5%8D%8F%E8%AE%AE-2ea44f?style=for-the-badge)](PROTOCOL.md)
-[![📦 数据](https://img.shields.io/badge/%F0%9F%93%A6-%E6%95%B0%E6%8D%AE-2ea44f?style=for-the-badge)](datasets/README_cn.md)
-[![🧪 示例](https://img.shields.io/badge/%F0%9F%A7%AA-%E7%A4%BA%E4%BE%8B-2ea44f?style=for-the-badge)](example/synthetic/README.md)
+[![📦 数据](https://img.shields.io/badge/%F0%9F%93%A6-%E6%95%B0%E6%8D%AE-2ea44f?style=for-the-badge)](docs/datasets_cn.md)
+[![🧪 示例](https://img.shields.io/badge/%F0%9F%A7%AA-%E7%A4%BA%E4%BE%8B-2ea44f?style=for-the-badge)](docs/synthetic-demo.md)
 [![English](https://img.shields.io/badge/lang-English-2ea44f?style=for-the-badge)](README.md)
 
 </div>
@@ -32,9 +32,9 @@
 
 | 模块 | 作用 | 入口 |
 |:---|:---|:---|
-| 📦&nbsp;**Dataset** | 获取并构建 522 个标准输入切片 | `datasets/prepare.py`、`datasets/verify.py` — 详解：[`datasets/README_cn.md`](datasets/README_cn.md) |
-| 📤&nbsp;**Submission** | 校验预测并生成标准提交包 | `tools/validate_predictions.py`、`tools/pack_submission.py`、`tools/validate_submission.py` |
-| 📊&nbsp;**Evaluation** | 公开评测算法与评分 | `evaluate.py`、`evaluate_benchmark.py` |
+| 📦&nbsp;**Dataset** | 获取并构建 522 个标准输入切片 | `egohoir-prepare`、`egohoir-verify` — 详解：[`docs/datasets_cn.md`](docs/datasets_cn.md) |
+| 📤&nbsp;**Submission** | 校验预测并生成标准提交包 | `egohoir-validate-predictions`、`egohoir-pack`、`egohoir-validate-submission` |
+| 📊&nbsp;**Evaluation** | 公开评测算法与评分 | `egohoir-evaluate`、`egohoir-evaluate-benchmark` |
 
 ## 🧭 测什么
 
@@ -58,7 +58,7 @@ EgoHOIR 在同样的 522 个切片上评两条赛道：
 
 **数据。** 522 个切片，每个至多 150 帧（共 75,391 帧），来自四个公开数据集，
 全部列在冻结名册
-[`datasets/manifests/source_manifest.tsv`](datasets/manifests/source_manifest.tsv)
+[`src/egohoir_eval/datasets/manifests/source_manifest.tsv`](src/egohoir_eval/datasets/manifests/source_manifest.tsv)
 （数据 v1，2026-12-03 冻结）里——获取数据和校验预测都用这一个文件，不需要维护第二
 份名单。不提供任何真值几何、mask、内参或深度。参与规则见
 [`PROTOCOL.md`](PROTOCOL.md)。
@@ -69,7 +69,7 @@ EgoHOIR 在同样的 522 个切片上评两条赛道：
 | HOI4D | 133 | `camera1` | 1920×1080 | 15 | [官网](https://hoi4d.github.io/) |
 | H2O | 60 | 第一人称 `cam4` | 1280×720 | 30 | [注册](https://h2odataset.ethz.ch/) |
 | FPHA | 48 | RealSense SR300 彩色 | 1920×1080 | 30 | [申请表](https://github.com/guiggh/hand_pose_action) |
-| **合计** | **522** | | | | 详解：[`datasets/README_cn.md`](datasets/README_cn.md) |
+| **合计** | **522** | | | | 详解：[`docs/datasets_cn.md`](docs/datasets_cn.md) |
 
 ---
 
@@ -78,27 +78,26 @@ EgoHOIR 在同样的 522 个切片上评两条赛道：
 ### 1 · 安装
 
 两种环境，都由 uv 在仓库目录里建：`uv sync` 生成 `.venv`——无论机器上装的是什么都用
-Python 3.12——每个包都是 [`uv.lock`](uv.lock) 里固定的版本。评测环境的五个包，用的就是
-组织方已发布数字所用的那一套版本。uv 本身是一个单独的二进制，安装它不需要 Python：
+Python 3.12——每个包都是 [`uv.lock`](uv.lock) 里固定的版本，并把工具包连同它的命令装进去。
+评测环境的四个包，用的就是组织方已发布数字所用的那一套版本。uv 本身是一个单独的二进制，安装它不需要 Python：
 macOS / Linux 用 `curl -LsSf https://astral.sh/uv/install.sh | sh`，Windows 用
 `powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"`；已有 pip 用 `pip install uv`，macOS 也可 `brew install uv`。
 
 ```bash
-uv sync                  # 基础：准备数据、校验预测、生成并检查提交包
-uv sync --group eval     # 评测：evaluate.py、evaluate_benchmark.py 和测试套件（已含基础的包）
-source .venv/bin/activate   # 之后下文里的每条 `python …` 都在这个环境里运行
+uv sync --locked              # 基础：准备数据、校验预测、生成并检查提交包
+uv sync --locked --group eval # 评测：egohoir-evaluate、egohoir-evaluate-benchmark（已含基础的包）
 ```
 
-不激活也可以，让 uv 来跑：`uv run --group eval python evaluate.py …`。
+不需要激活环境。下文的每条命令都是 `uv run <命令>`，在仓库目录里运行：uv 用它找到的那个环境，
+并确保工具包已装在里面。评测命令自己带上所在的组（`uv run --group eval egohoir-evaluate …`），
+所以无论建的是两种环境里的哪一种，它都会补上自己需要的包。
 
 系统依赖与 Python 包分开：PATH 上需要有 `ffmpeg` 与 `ffprobe`（Debian/Ubuntu
 `apt-get install ffmpeg`；macOS `brew install ffmpeg`）。除 HOT3D 与 FPHA 的
 `--format frames`（逐字节拷贝官方帧）外，所有构建步骤都需要它；
-`datasets/verify.py` 始终需要 `ffprobe`。Linux 上评测环境还需要 Open3D 无头运行
-的系统库（Debian/Ubuntu `apt-get install libgl1 libegl1 libgomp1`）。
+`egohoir-verify` 始终需要 `ffprobe`。
 
-测试（评测环境）：`uv sync --group eval --group test`，然后
-`uv run --group eval --group test python -m pytest -q`。
+测试：先 `uv sync --locked --group eval --group test`，再 `uv run pytest -q`。
 需要 `ffmpeg` 的测试在它缺失时跳过；设置 `EGOHOIR_REQUIRE_FFMPEG=1` 可改为直接
 失败。
 
@@ -108,24 +107,23 @@ source .venv/bin/activate   # 之后下文里的每条 `python …` 都在这个
 里就能把一个预测从格式检查带到提交包门：
 
 ```bash
-source .venv/bin/activate   # 第 1 步建的环境，两种都可以
 D=/tmp/egohoir-demo && mkdir -p $D/predictions
 
 # 一个切片、它的预测和它的合成参考
-python example/synthetic/generate_demo.py --output $D/syn
+uv run egohoir-demo --output $D/syn
 cp $D/syn/prediction.npz $D/predictions/demo.npz
 
 # 对照清单做格式检查：不需要真值
-python tools/validate_predictions.py \
+uv run egohoir-validate-predictions \
     --predictions $D/predictions \
     --manifest $D/syn/demo_manifest.tsv \
     --benchmark egohoir-v1-native-hoi
 
 # 训练数据声明：复制模板并如实填写
-cp schemas/declaration.example.json $D/declaration.json
+cp src/egohoir_eval/schemas/declaration.example.json $D/declaration.json
 
 # 生成 submission.zip：打包器先校验，再对成品压缩包复验
-python tools/pack_submission.py \
+uv run egohoir-pack \
     --predictions $D/predictions \
     --manifest $D/syn/demo_manifest.tsv \
     --benchmark egohoir-v1-native-hoi \
@@ -134,7 +132,7 @@ python tools/pack_submission.py \
     --output $D/submission.zip
 
 # 对成品压缩包再跑一遍提交包校验——与组织方使用的是同一道门
-python tools/validate_submission.py $D/submission.zip \
+uv run egohoir-validate-submission $D/submission.zip \
     --manifest $D/syn/demo_manifest.tsv
 ```
 
@@ -145,17 +143,17 @@ python tools/validate_submission.py $D/submission.zip \
 ### 3 · 准备数据
 
 ```bash
-python datasets/prepare.py --plan                            # 看需要什么；不下载、不构建
-python datasets/prepare.py --dataset all --output egohoir-data
-python datasets/verify.py --root egohoir-data                # 校验你构建出来的数据
-python datasets/verify.py --root egohoir-data --dataset fpha # 只查一个数据集
+uv run egohoir-prepare --plan                           # 看需要什么；不下载、不构建
+uv run egohoir-prepare --dataset all --output egohoir-data
+uv run egohoir-verify --root egohoir-data               # 校验你构建出来的数据
+uv run egohoir-verify --root egohoir-data --dataset fpha # 只查一个数据集
 ```
 
 HOT3D 自动下载；HOI4D / H2O / FPHA 需你通过官方渠道自行获取（注册或申请表，
 并自行接受各自的许可）后放到 `sources/<名字>/`。工具只说明怎么做，绝不替你完成
 这一步。输出模式（默认的 `video` 与 `frames`）、磁盘与时间、故障排查见
-[`datasets/README_cn.md`](datasets/README_cn.md)。部分构建是合法的中间状态；
-只有 522 个切片齐全时 `verify.py` 才报 `full_dataset_verified`。
+[`docs/datasets_cn.md`](docs/datasets_cn.md)。部分构建是合法的中间状态；
+只有 522 个切片齐全时 `egohoir-verify` 才报 `full_dataset_verified`。
 
 ### 4 · 运行你的模型
 
@@ -214,19 +212,19 @@ FPHA 是纯右手数据集，手必须放在下标 1。把右手放在下标 0�
 ```bash
 # 1. 调试预测目录：对照清单做格式检查，不需要真值。
 #    缺失的切片会被列出（合法）；无效文件和未知切片 id 会被拒。
-python tools/validate_predictions.py \
+uv run egohoir-validate-predictions \
     --predictions ./predictions \
-    --manifest datasets/manifests/source_manifest.tsv \
+    --manifest src/egohoir_eval/datasets/manifests/source_manifest.tsv \
     --benchmark egohoir-v1-native-hoi
 
 # 2. 训练数据声明：复制模板并如实填写。
 #    模板带占位符，license_acknowledged 为 false；打包器拒绝未填写的声明，也绝不代填。
-cp schemas/declaration.example.json declaration.json
+cp src/egohoir_eval/schemas/declaration.example.json declaration.json
 
 # 3. 对照冻结 Source Manifest 生成 submission.zip——先校验，再对成品压缩包复验
-python tools/pack_submission.py \
+uv run egohoir-pack \
     --predictions ./predictions \
-    --manifest datasets/manifests/source_manifest.tsv \
+    --manifest src/egohoir_eval/datasets/manifests/source_manifest.tsv \
     --benchmark egohoir-v1-native-hoi \
     --method-name "my-method" --contact "me@example.org" \
     --declaration declaration.json \
@@ -234,13 +232,13 @@ python tools/pack_submission.py \
     --output submission.zip
 
 # 4. 对成品压缩包再跑一遍提交包校验——与组织方使用的是同一道门
-python tools/validate_submission.py submission.zip \
-    --manifest datasets/manifests/source_manifest.tsv
+uv run egohoir-validate-submission submission.zip \
+    --manifest src/egohoir_eval/datasets/manifests/source_manifest.tsv
 ```
 
 提交结构为 `manifest.json` + `predictions/<slice_id>.npz`，唯一的提交协议是
 `egohoir-eval.submission.v1`
-（[`schemas/submission.schema.json`](schemas/submission.schema.json)）。提交渠道
+（[`src/egohoir_eval/schemas/submission.schema.json`](src/egohoir_eval/schemas/submission.schema.json)）。提交渠道
 由组织方开放——在真实存在之前这里不声称任何地址；本地结果也不是正式结果。
 
 ### 6 · 本地评测（可选）
@@ -249,22 +247,22 @@ python tools/validate_submission.py submission.zip \
 
 ```bash
 # 一个预测对一个参考
-python evaluate.py prediction.npz reference.npz --output report.json
+uv run --group eval egohoir-evaluate prediction.npz reference.npz --output report.json
 
 # 一个预测目录对一份参考清单（clip_id、gt_path、frames）
-python evaluate_benchmark.py --benchmark egohoir-v1-native-hoi \
-    --manifest reference_manifest.jsonl --predictions ./predictions \
-    --track hand_object --output ./results
+uv run --group eval egohoir-evaluate-benchmark --benchmark egohoir-v1-native-hoi \
+    --manifest reference_manifest.jsonl --predictions ./predictions --output ./results
 
 # 或者直接跑第 2 步的合成示例
-python evaluate.py $D/syn/prediction.npz $D/syn/ground_truth.npz --output $D/report.json
+uv run --group eval egohoir-evaluate $D/syn/prediction.npz $D/syn/ground_truth.npz --output $D/report.json
 ```
 
 `report.json` 是单个切片的结果，`results/summary.json` 是整个总体的分数。
-片段默认一个接一个评测；`--jobs N` 用 N 个进程同时评，数字不变。评测器的随机采样由一套 seed 固定（`--seed-set`，默认 `public-v1`）；正式评分用
+片段默认一个接一个评测；`--jobs N` 用 N 个进程同时评，数字不变。`--track` 可以省略：
+赛道由 benchmark id 决定，写成别的赛道会报错。评测器的随机采样由一套 seed 固定（`--seed-set`，默认 `public-v1`）；正式评分用
 组织方的那一套，所以本地的逐片数字可能与正式结果有出入。这样得到的是本地结果，
 不是正式结果。示例的完整走法见
-[`example/synthetic/README.md`](example/synthetic/README.md)。
+[`docs/synthetic-demo.md`](docs/synthetic-demo.md)。
 
 ## ⚙️ 工作原理
 
@@ -272,9 +270,9 @@ python evaluate.py $D/syn/prediction.npz $D/syn/ground_truth.npz --output $D/rep
                         你这边                                                   组织方
 ──────────────────────────────────────────────────────        ─────────────────────────────────────────────
  ①  Source Manifest — 522 个切片
-     datasets/manifests/source_manifest.tsv
+     src/egohoir_eval/datasets/manifests/source_manifest.tsv
                      │
-                     │  datasets/prepare.py · datasets/verify.py
+                     │  egohoir-prepare · egohoir-verify
                      ▼
  ②  clips/<slice_id>/ — RGB，至多 150 帧
                      │
@@ -282,10 +280,10 @@ python evaluate.py $D/syn/prediction.npz $D/syn/ground_truth.npz --output $D/rep
                      ▼
  ③  predictions/<slice_id>.npz — 手（+ 物体网格与位姿）
                      │
-                     │  tools/validate_predictions.py · tools/pack_submission.py
+                     │  egohoir-validate-predictions · egohoir-pack
                      ▼
- ④  submission.zip ──────────────────────────────────▶         ⑤  tools/validate_submission.py
-                                                               │  evaluate_benchmark.py
+ ④  submission.zip ──────────────────────────────────▶         ⑤  egohoir-validate-submission
+                                                               │  egohoir-evaluate-benchmark
                                                                │  对照基准真值
                                                                ▼
                                                                                 正式成绩
@@ -303,31 +301,35 @@ python evaluate.py $D/syn/prediction.npz $D/syn/ground_truth.npz --output $D/rep
 |:---|:---|
 | [`SPEC.md`](SPEC.md) | 赛道、预测文件及其约定、两条赛道各评什么、提交包——参与者需要遵守的公约 |
 | [`PROTOCOL.md`](PROTOCOL.md) | 参与协议：角色、赛道、数据、提交、训练数据声明、报告、取消资格、版本 |
-| [`datasets/README.md`](datasets/README.md) · [`README_cn.md`](datasets/README_cn.md) | 四个源数据集的获取、输出模式、校验、故障排查 |
-| [`example/synthetic/README.md`](example/synthetic/README.md) | 程序化合成示例：生成、校验、打包、评测 |
+| [`docs/datasets.md`](docs/datasets.md) · [`docs/datasets_cn.md`](docs/datasets_cn.md) | 四个源数据集的获取、输出模式、校验、故障排查 |
+| [`docs/synthetic-demo.md`](docs/synthetic-demo.md) | 程序化合成示例：生成、校验、打包、评测 |
 | [`PUBLIC_INTERFACE.md`](PUBLIC_INTERFACE.md) | 接口索引，面向集成者——只指向定义 |
-| [`schemas/`](schemas/) | 提交清单与结果报告的 schema 及示例 |
+| [`src/egohoir_eval/schemas/`](src/egohoir_eval/schemas/) | 提交清单与结果报告的 schema 及示例 |
 
 ## 🗂️ 仓库结构
 
 ```text
 .
-├── datasets/              切片名册与数据工具
-│   ├── manifests/source_manifest.tsv
-│   ├── prepare.py · verify.py · download.py
-│   └── adapters/          每个源数据集一个适配器
-├── tools/                 validate_predictions.py · pack_submission.py · validate_submission.py
-├── eval/                  评测器的数值核心
-├── evaluate.py            一个预测对一个参考
-├── evaluate_benchmark.py  一个总体对一份参考清单——评分入口
-├── schemas/               提交清单与结果报告的 schema
-├── example/synthetic/     程序化合成示例
+├── src/egohoir_eval/       工具包，一个包
+│   ├── datasets/           切片名册（manifests/source_manifest.tsv）与数据工具
+│   │   └── adapters/       每个源数据集一个适配器
+│   ├── tools/              validate_predictions.py · pack_submission.py · validate_submission.py
+│   ├── eval/               评测器的数值核心
+│   ├── evaluate.py         一个预测对一个参考
+│   ├── evaluate_benchmark.py  一个总体对一份参考清单——评分入口
+│   ├── example/synthetic/  程序化合成示例
+│   ├── schemas/            提交清单与结果报告的 schema
+│   └── seeds/              公开的那一套 seed
+├── docs/                   数据指南与合成示例的走法
 └── tests/
 ```
+
+`uv run` 的命令就是 [`pyproject.toml`](pyproject.toml) 里的 `[project.scripts]`，
+包的每个入口一条。
 
 ## 📄 引用与许可
 
 MIT 许可（[`LICENSE`](LICENSE)）只覆盖本工具包的代码。四个源数据集及其附带的全部内容仍适用
-各自的许可与使用条款（见 [`datasets/README_cn.md`](datasets/README_cn.md) 第 2 节）；
+各自的许可与使用条款（见 [`docs/datasets_cn.md`](docs/datasets_cn.md) 第 2 节）；
 本仓库不再分发任何第三方数据集资产。引用记录见
 [`CITATION.cff`](CITATION.cff)。

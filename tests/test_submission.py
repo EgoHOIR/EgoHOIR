@@ -6,7 +6,6 @@ from __future__ import annotations
 # from tests/test_tools.py
 # ======================================================================
 
-import importlib.util
 import json
 from pathlib import Path
 import zipfile
@@ -17,10 +16,9 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
-from example.synthetic.generate_demo import generate_ground_truth, perturb
+from egohoir_eval.example.synthetic.generate_demo import generate_ground_truth, perturb
+from egohoir_eval.tools import pack_submission, validate_predictions, validate_submission
 
 HAND_KEYS = ("hand_joints", "hand_valid")
 OBJECT_KEYS = ("object_vertices", "object_faces", "object_pose", "object_valid")
@@ -43,17 +41,6 @@ def _write_npz(path: Path, arrays: dict) -> Path:
 PREDICTION = _write_npz(_SYNTH_DIR / "prediction.npz", _PRED)
 GROUND_TRUTH = _write_npz(_SYNTH_DIR / "ground_truth.npz", _GT)
 
-
-def _load_tool(name: str):
-    spec = importlib.util.spec_from_file_location(name, ROOT / "tools" / f"{name}.py")
-    module = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(module)
-    return module
-
-
-validate_submission = _load_tool("validate_submission")
-validate_predictions = _load_tool("validate_predictions")
-
 # The fixed population of the gate tests: a one-clip manifest, read through the
 # same loader the gate uses for the frozen Source Manifest. There is no split
 # roster any more — the manifest is the population.
@@ -63,14 +50,20 @@ DEMO_MANIFEST.write_text("slice_id\tdataset\tframe_count\tfps\tresolution\n"
 ROSTER = validate_predictions.load_roster(DEMO_MANIFEST)
 
 
-def test_importable_directories_are_regular_packages():
-    """A same-named top-level module in the user's environment (an installed
-    example.py, another distribution's tools/) must never shadow the
-    package's own directories: a namespace package loses that contest, a
-    regular package at sys.path[0] wins it."""
-    for directory in ("tools", "example", "example/synthetic",
-                      "eval", "eval/core", "datasets", "datasets/adapters", "tests"):
-        assert (ROOT / directory / "__init__.py").is_file(), directory
+def test_every_directory_of_the_package_is_a_regular_package():
+    """No implicit namespace package: every directory of the toolkit that holds
+    Python carries its __init__.py, so what an import resolves to never depends
+    on what else is installed next to it. The data directories (the schemas,
+    the seed sets, the manifest) hold none and are left as they are."""
+    package = ROOT / "src" / "egohoir_eval"
+    directories = [package, *(path for path in package.rglob("*")
+                              if path.is_dir() and path.name != "__pycache__")]
+    assert len(directories) > 8
+    with_python = [directory for directory in directories if any(directory.glob("*.py"))]
+    assert len(with_python) >= 8
+    for directory in with_python:
+        assert (directory / "__init__.py").is_file(), directory
+    assert (ROOT / "tests" / "__init__.py").is_file()
 
 
 def _declaration() -> dict:
@@ -286,7 +279,6 @@ def test_disallowed_file_type_rejected(tmp_path):
 
 # ------------------------------------------------------- validate_predictions
 
-validate_predictions = _load_tool("validate_predictions")
 
 
 def _write_manifest(path: Path, records: list[dict]) -> Path:
@@ -471,7 +463,7 @@ def test_gate_cli_leaves_no_scratch_behind_for_a_directory_bundle(tmp_path):
     scratch = tmp_path / "tmp"
     scratch.mkdir()
     result = subprocess.run(
-        [sys.executable, str(ROOT / "tools" / "validate_submission.py"), str(bundle),
+        [sys.executable, "-m", "egohoir_eval.tools.validate_submission", str(bundle),
          "--manifest", str(_tsv_manifest(tmp_path / "m.tsv"))],
         env={**os.environ, "TMPDIR": str(scratch)}, capture_output=True, text=True)
     assert result.returncode == 0, result.stderr
@@ -546,7 +538,6 @@ def test_validate_predictions_manifest_duplicates_rejected(tmp_path):
 
 # ---------------------------------------------------------- pack_submission
 
-pack_submission = _load_tool("pack_submission")
 
 
 def _write_declaration(path, *, overlap="none", public=("none",)):
@@ -679,7 +670,7 @@ def test_pack_submission_rejects_unacknowledged_license(tmp_path):
 
 
 def test_declaration_template_ships_with_the_package():
-    template = ROOT / "schemas" / "declaration.example.json"
+    template = ROOT / "src" / "egohoir_eval" / "schemas" / "declaration.example.json"
     assert template.is_file()
     data = json.loads(template.read_text())
     for field in ("public_sets_used", "source_recordings_used",
@@ -703,7 +694,7 @@ def test_packed_manifest_validates_against_the_schema(tmp_path):
     identity of the manifest it was built against."""
     import zipfile
     import jsonschema
-    from datasets.manifest import manifest_identity
+    from egohoir_eval.datasets.manifest import manifest_identity
     predictions = tmp_path / "predictions"
     predictions.mkdir()
     with np.load(PREDICTION, allow_pickle=False) as archive:
@@ -717,7 +708,7 @@ def test_packed_manifest_validates_against_the_schema(tmp_path):
                          "demo-method", "demo@example.org", output,
                          _write_declaration(tmp_path / "declaration.json"))
     staged = json.loads(zipfile.ZipFile(output).read("manifest.json"))
-    schema = json.loads((ROOT / "schemas" / "submission.schema.json").read_text())
+    schema = json.loads((ROOT / "src" / "egohoir_eval" / "schemas" / "submission.schema.json").read_text())
     jsonschema.Draft7Validator(schema).validate(staged)          # raises on any violation
     identity = manifest_identity(manifest_path)
     assert staged["source_manifest"]["sha256"] == identity["sha256"]
@@ -734,15 +725,14 @@ def test_unfilled_declaration_template_is_rejected(tmp_path):
     import sys
     demo = tmp_path / "demo"
     demo_pred = demo / "synthetic" / "prediction.npz"
-    subprocess.run([sys.executable, str(ROOT / "example" / "synthetic" /
-                                        "generate_demo.py"),
+    subprocess.run([sys.executable, "-m", "egohoir_eval.example.synthetic.generate_demo",
                     "--output", str(demo / "synthetic")],
                    check=True, stdout=subprocess.DEVNULL)
     predictions = tmp_path / "predictions"
     predictions.mkdir()
     shutil.copyfile(demo_pred, predictions / "demo.npz")
 
-    template = json.loads((ROOT / "schemas" / "declaration.example.json")
+    template = json.loads((ROOT / "src" / "egohoir_eval" / "schemas" / "declaration.example.json")
                           .read_text(encoding="utf-8"))
     assert template["license_acknowledged"] is False  # template never pre-confirms
     declaration = tmp_path / "declaration.json"
@@ -769,7 +759,7 @@ def test_unfilled_declaration_template_is_rejected(tmp_path):
 def _schema():
     import jsonschema
     assert jsonschema, "jsonschema is a declared dependency of the package"
-    return jsonschema, json.loads((ROOT / "schemas" / "submission.schema.json").read_text())
+    return jsonschema, json.loads((ROOT / "src" / "egohoir_eval" / "schemas" / "submission.schema.json").read_text())
 
 
 def test_schema_violating_metadata_is_rejected_and_names_the_fields(tmp_path):
@@ -891,7 +881,7 @@ def test_integer_prediction_path_is_rejected_before_any_file_access(tmp_path):
 
 def test_schema_benchmark_ids_equal_the_registry():
     _, schema = _schema()
-    from eval.tracks import BENCHMARKS
+    from egohoir_eval.eval.tracks import BENCHMARKS
     assert set(schema["properties"]["benchmark_id"]["enum"]) == set(BENCHMARKS)
 
 
@@ -1022,7 +1012,7 @@ def test_archive_limits_are_enforced_and_configurable(tmp_path):
                                 str(manifest_size + prediction_size))
     assert code == 0 and report["status"] == "PASS"
     import subprocess
-    refused = subprocess.run([sys.executable, str(ROOT / "tools" / "validate_submission.py"),
+    refused = subprocess.run([sys.executable, "-m", "egohoir_eval.tools.validate_submission",
                               str(tmp_path / "raised" / "submission.zip"), "--max-zip-members", "0"],
                              capture_output=True, text=True)
     finding = json.loads(refused.stdout)["findings"][0]
@@ -1110,7 +1100,7 @@ def test_gate_cli_defaults_to_the_frozen_source_manifest(tmp_path):
     report = json.loads((tmp_path / "g.json").read_text())
     assert code == 1 and report["status"] == "REJECTED"
     assert [f["code"] for f in report["findings"]] == ["SLICE_UNKNOWN"]
-    from datasets.manifest import FROZEN_MANIFEST_SHA256
+    from egohoir_eval.datasets.manifest import FROZEN_MANIFEST_SHA256
     assert report["source_manifest"]["roster"]["sha256"] == FROZEN_MANIFEST_SHA256
     assert validate_submission.DEFAULT_MANIFEST.name == "source_manifest.tsv"
 
@@ -1142,10 +1132,10 @@ def test_no_split_interface_remains():
     for name in ("load_splits", "_derive_splits_dir", "SLICE_SCHEMA_PREFIX", "MANIFEST_SCHEMA_V1"):
         assert not hasattr(validate_submission, name), name
     assert not hasattr(pack_submission, "_derive_splits_dir")
-    gate = subprocess.run([sys.executable, str(ROOT / "tools" / "validate_submission.py"),
+    gate = subprocess.run([sys.executable, "-m", "egohoir_eval.tools.validate_submission",
                            "x", "--splits", "y"], capture_output=True, text=True)
     assert gate.returncode == 2 and "unrecognized arguments: --splits" in gate.stderr
-    packer = subprocess.run([sys.executable, str(ROOT / "tools" / "pack_submission.py"),
+    packer = subprocess.run([sys.executable, "-m", "egohoir_eval.tools.pack_submission",
                              "--predictions", "p", "--manifest", "m", "--benchmark", "b",
                              "--method-name", "n", "--contact", "c", "--declaration", "d",
                              "--output", "o", "--splits", "y"], capture_output=True, text=True)

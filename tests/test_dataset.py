@@ -19,15 +19,15 @@ from pathlib import Path
 
 import pytest
 
-from datasets.adapters import get_adapter
-from datasets.adapters.base import (
+from egohoir_eval.datasets.adapters import get_adapter
+from egohoir_eval.datasets.adapters.base import (
     ExtractionError, SourceMissingError, count_decoded_frames, probe_video,
 )
-from datasets.manifest import (
+from egohoir_eval.datasets.manifest import (
     DEFAULT_MANIFEST_PATH, ManifestError, load_source_manifest,
     parse_frame_ids, resolve_dataset, validate_population,
 )
-from datasets.manifest import SliceRecord
+from egohoir_eval.datasets.manifest import SliceRecord
 from tests.fixtures import (
     make_fpha_dir, make_fpha_zip, make_h2o_official_tree, make_h2o_tree,
     make_hoi4d_tree, make_hot3d_tar, make_jpeg, make_video,
@@ -49,7 +49,7 @@ def test_packaged_manifest_loads_and_meets_population():
     for record in records:
         counts[record.dataset] = counts.get(record.dataset, 0) + 1
     assert counts == {"HOT3D": 281, "HOI4D": 133, "H2O": 60, "FPHA": 48}
-    from datasets.manifest import EXPECTED_TOTAL_FRAMES
+    from egohoir_eval.datasets.manifest import EXPECTED_TOTAL_FRAMES
     assert sum(r.frame_count for r in records) == EXPECTED_TOTAL_FRAMES
 
 
@@ -263,7 +263,7 @@ class TestHot3dAdapter:
         adapter = get_adapter("HOT3D")
         items = adapter.download_items([hot3d_record()], tmp_path / "cache")
         assert len(items) == 1
-        from datasets.download import HF_REVISION
+        from egohoir_eval.datasets.download import HF_REVISION
         assert items[0].url == ("https://huggingface.co/datasets/"
                                 f"bop-benchmark/hot3d/resolve/{HF_REVISION}/"
                                 "train_aria/clip-009999.tar")
@@ -604,7 +604,7 @@ class _RangeServer(http.server.SimpleHTTPRequestHandler):
 
 @pytest.fixture()
 def server(tmp_path, monkeypatch):
-    monkeypatch.setattr("datasets.download.RETRY_BACKOFF_SECONDS", 0.05)
+    monkeypatch.setattr("egohoir_eval.datasets.download.RETRY_BACKOFF_SECONDS", 0.05)
     serving = tmp_path / "serving"
     serving.mkdir()
     payload = serving / "clip-000001.tar"
@@ -618,15 +618,15 @@ def server(tmp_path, monkeypatch):
 
 
 def _item(url, dest, sha256=None, size=None):
-    from datasets.download import UrlItem
-    return UrlItem(key="clip-000001.tar", adapter="HOT3D", url=url,
+    from egohoir_eval.datasets.download import UrlItem
+    return UrlItem(key="clip-000001.tar", url=url,
                    dest=dest, sha256=sha256, size=size)
 
 
 def test_fetch_verifies_sha256(server, tmp_path):
     url, payload, _ = server
     dest = tmp_path / "cache" / "clip-000001.tar"
-    from datasets.download import fetch_with_resume
+    from egohoir_eval.datasets.download import fetch_with_resume
     fetch_with_resume(url, dest, expected_size=payload.stat().st_size,
                       sha256=hashlib.sha256(payload.read_bytes()).hexdigest())
     assert dest.read_bytes() == payload.read_bytes()
@@ -634,7 +634,7 @@ def test_fetch_verifies_sha256(server, tmp_path):
 
 
 def test_fetch_rejects_wrong_sha256(server, tmp_path):
-    from datasets.download import DownloadError, fetch_with_resume
+    from egohoir_eval.datasets.download import DownloadError, fetch_with_resume
     url, payload, _ = server
     dest = tmp_path / "cache" / "clip-000001.tar"
     with pytest.raises(DownloadError, match="sha256 mismatch"):
@@ -644,7 +644,7 @@ def test_fetch_rejects_wrong_sha256(server, tmp_path):
 
 
 def test_fetch_resumes_from_part_file(server, tmp_path):
-    from datasets.download import fetch_with_resume
+    from egohoir_eval.datasets.download import fetch_with_resume
     url, payload, handler = server
     dest = tmp_path / "cache" / "clip-000001.tar"
     part = dest.with_name(dest.name + ".part")
@@ -658,10 +658,10 @@ def test_fetch_resumes_from_part_file(server, tmp_path):
 
 
 def test_fetch_retries_after_short_read(server, tmp_path, monkeypatch):
-    from datasets.download import DownloadError, fetch_with_resume
+    from egohoir_eval.datasets.download import DownloadError, fetch_with_resume
     url, payload, handler = server
     handler.trim_bytes = 50_000  # every response is truncated
-    monkeypatch.setattr("datasets.download.RETRY_BACKOFF_SECONDS", 0.0)
+    monkeypatch.setattr("egohoir_eval.datasets.download.RETRY_BACKOFF_SECONDS", 0.0)
     dest = tmp_path / "cache" / "clip-000001.tar"
     with pytest.raises(DownloadError):
         fetch_with_resume(url, dest, expected_size=payload.stat().st_size)
@@ -715,7 +715,7 @@ FAKE_TOKEN = "hf_FAKE"   # fictitious; deliberately too short to look like a rea
 def hub_and_cdn(tmp_path, monkeypatch):
     """Two origins on loopback: a "hub" that redirects to its own paths and to a second server."""
     from types import SimpleNamespace
-    monkeypatch.setattr("datasets.download.RETRY_BACKOFF_SECONDS", 0.0)
+    monkeypatch.setattr("egohoir_eval.datasets.download.RETRY_BACKOFF_SECONDS", 0.0)
     payload = bytes(range(256)) * 512
     seen = []
     hub, hub_base = _redirect_server(tmp_path / "hub", "hub", seen)
@@ -732,7 +732,7 @@ def hub_and_cdn(tmp_path, monkeypatch):
 
 def test_token_is_sent_only_to_the_hub_origin(hub_and_cdn, tmp_path, monkeypatch):
     """A token is attached to a request only when its URL is the credentialed origin."""
-    from datasets import download
+    from egohoir_eval.datasets import download
     monkeypatch.setattr(download, "CREDENTIAL_ORIGINS", frozenset({download._origin(hub_and_cdn.hub_base)}))
     download.fetch_with_resume(hub_and_cdn.hub_base + "/clip-000001.tar", tmp_path / "hub.tar",
                                token=FAKE_TOKEN)
@@ -743,7 +743,7 @@ def test_token_is_sent_only_to_the_hub_origin(hub_and_cdn, tmp_path, monkeypatch
 
 
 def test_same_origin_redirect_keeps_the_credential(hub_and_cdn, tmp_path, monkeypatch):
-    from datasets import download
+    from egohoir_eval.datasets import download
     monkeypatch.setattr(download, "CREDENTIAL_ORIGINS", frozenset({download._origin(hub_and_cdn.hub_base)}))
     dest = tmp_path / "cache" / "clip-000001.tar"
     download.fetch_with_resume(hub_and_cdn.hub_base + "/same.tar", dest, token=FAKE_TOKEN,
@@ -756,7 +756,7 @@ def test_same_origin_redirect_keeps_the_credential(hub_and_cdn, tmp_path, monkey
 
 def test_cross_origin_redirect_drops_the_credential(hub_and_cdn, tmp_path, monkeypatch):
     """The download still completes; the other origin never sees the token."""
-    from datasets import download
+    from egohoir_eval.datasets import download
     monkeypatch.setattr(download, "CREDENTIAL_ORIGINS", frozenset({download._origin(hub_and_cdn.hub_base)}))
     dest = tmp_path / "cache" / "clip-000001.tar"
     download.fetch_with_resume(hub_and_cdn.hub_base + "/cross.tar", dest, token=FAKE_TOKEN,
@@ -768,7 +768,7 @@ def test_cross_origin_redirect_drops_the_credential(hub_and_cdn, tmp_path, monke
 
 def test_authenticated_download_resumes_through_the_redirect(hub_and_cdn, tmp_path, monkeypatch):
     """Range resume works across the redirect; the Range header travels, the token does not."""
-    from datasets import download
+    from egohoir_eval.datasets import download
     monkeypatch.setattr(download, "CREDENTIAL_ORIGINS", frozenset({download._origin(hub_and_cdn.hub_base)}))
     dest = tmp_path / "cache" / "clip-000001.tar"
     part = dest.with_name(dest.name + ".part")
@@ -785,9 +785,9 @@ def test_authenticated_download_resumes_through_the_redirect(hub_and_cdn, tmp_pa
 
 def test_token_never_reaches_errors_or_plan_notes(tmp_path, monkeypatch):
     """A refused authenticated download: the failure is reported, the token is not."""
-    from datasets import download
-    from datasets.download import UrlItem
-    monkeypatch.setattr("datasets.download.RETRY_BACKOFF_SECONDS", 0.0)
+    from egohoir_eval.datasets import download
+    from egohoir_eval.datasets.download import UrlItem
+    monkeypatch.setattr("egohoir_eval.datasets.download.RETRY_BACKOFF_SECONDS", 0.0)
     monkeypatch.setattr(download, "hf_paths_info", offline)   # no network: the plan runs without metadata
     seen = []
     httpd, base = _redirect_server(tmp_path / "refusing", "refusing", seen, status=401)
@@ -798,7 +798,7 @@ def test_token_never_reaches_errors_or_plan_notes(tmp_path, monkeypatch):
             download.fetch_with_resume(base + "/clip-000001.tar", dest, token=FAKE_TOKEN, retries=2)
         assert "401" in str(raised.value)
         assert FAKE_TOKEN not in str(raised.value)
-        item = UrlItem(key="clip-000001.tar", adapter="HOT3D", url=base + "/clip-000001.tar", dest=dest)
+        item = UrlItem(key="clip-000001.tar", url=base + "/clip-000001.tar", dest=dest)
         lines = []
         download.execute_plan([item], token=FAKE_TOKEN, log=lines.append)
         assert item.status == "failed"
@@ -810,28 +810,44 @@ def test_token_never_reaches_errors_or_plan_notes(tmp_path, monkeypatch):
 
 
 def offline(*args, **kwargs):
-    from datasets.download import DownloadError
+    from egohoir_eval.datasets.download import DownloadError
     raise DownloadError("metadata unavailable (offline)")
 
 
 def test_item_is_cached_detection(server, tmp_path):
-    from datasets.download import item_is_cached
+    """A finished file in the cache is recognised by the size the hub publishes for it: its
+    sha256 was checked when it was fetched and is not computed again on a later run."""
+    from egohoir_eval.datasets.download import item_is_cached
     url, payload, _ = server
     dest = tmp_path / "cache" / "train_aria" / "clip-000001.tar"
-    item = _item(url, dest, sha256=hashlib.sha256(payload.read_bytes()).hexdigest())
+    item = _item(url, dest, sha256=hashlib.sha256(payload.read_bytes()).hexdigest(),
+                 size=payload.stat().st_size)
     assert not item_is_cached(item)
     dest.parent.mkdir(parents=True)
-    dest.write_bytes(b"wrong content")
-    assert not item_is_cached(item)  # hash gate rejects corrupt cache
+    dest.write_bytes(b"wrong content")             # another size than the hub publishes
+    assert not item_is_cached(item)
     shutil.copyfile(payload, dest)
     assert item_is_cached(item)
 
 
-def test_execute_plan_marks_download_and_cache(server, tmp_path, monkeypatch):
-    from datasets.download import execute_plan
+def test_cached_file_without_a_published_size_is_not_claimed_cached(server, tmp_path):
+    """No published size to compare with: the local file is present, but it is not cached."""
+    from egohoir_eval.datasets.download import cache_state, item_is_cached
     url, payload, _ = server
     dest = tmp_path / "cache" / "train_aria" / "clip-000001.tar"
     item = _item(url, dest, sha256=hashlib.sha256(payload.read_bytes()).hexdigest())
+    dest.parent.mkdir(parents=True)
+    shutil.copyfile(payload, dest)
+    assert cache_state(item) == "unknown"
+    assert not item_is_cached(item)
+
+
+def test_execute_plan_marks_download_and_cache(server, tmp_path, monkeypatch):
+    from egohoir_eval.datasets.download import execute_plan
+    url, payload, _ = server
+    dest = tmp_path / "cache" / "train_aria" / "clip-000001.tar"
+    item = _item(url, dest, sha256=hashlib.sha256(payload.read_bytes()).hexdigest(),
+                 size=payload.stat().st_size)
     execute_plan([item])
     assert item.status == "downloaded"
     execute_plan([item])  # second run: served from cache
@@ -839,13 +855,12 @@ def test_execute_plan_marks_download_and_cache(server, tmp_path, monkeypatch):
 
 
 def test_execute_plan_continues_past_failures(server, tmp_path, monkeypatch):
-    from datasets.download import UrlItem, execute_plan
+    from egohoir_eval.datasets.download import UrlItem, execute_plan
     url, payload, _ = server
-    monkeypatch.setattr("datasets.download.RETRY_BACKOFF_SECONDS", 0.0)
+    monkeypatch.setattr("egohoir_eval.datasets.download.RETRY_BACKOFF_SECONDS", 0.0)
     good = _item(url, tmp_path / "cache" / "train_aria" / "clip-000001.tar",
                  sha256=hashlib.sha256(payload.read_bytes()).hexdigest())
-    bad = UrlItem(key="clip-000002.tar", adapter="HOT3D",
-                  url=url + "/missing.tar",
+    bad = UrlItem(key="clip-000002.tar",                   url=url + "/missing.tar",
                   dest=tmp_path / "cache" / "train_aria" / "clip-000002.tar")
     execute_plan([bad, good])
     assert bad.status == "failed" and bad.error
@@ -853,7 +868,7 @@ def test_execute_plan_continues_past_failures(server, tmp_path, monkeypatch):
 
 
 def _no_hub_metadata(monkeypatch):
-    import datasets.download as download
+    import egohoir_eval.datasets.download as download
 
     def offline(*args, **kwargs):
         raise download.DownloadError("HF paths-info unavailable: offline")
@@ -864,12 +879,11 @@ def _no_hub_metadata(monkeypatch):
 def test_execute_plan_stops_on_a_storage_error(server, tmp_path, monkeypatch):
     """A full disk is neither retried nor skipped file by file: the plan
     stops with one explicit line and the files not reached say so."""
-    import datasets.download as download
-    from datasets.download import execute_plan
+    import egohoir_eval.datasets.download as download
+    from egohoir_eval.datasets.download import execute_plan
     url, payload, _ = server
     _no_hub_metadata(monkeypatch)
-    items = [download.UrlItem(key=f"clip-{number:06d}.tar", adapter="HOT3D",
-                              url=url, dest=tmp_path / "cache" / "train_aria"
+    items = [download.UrlItem(key=f"clip-{number:06d}.tar",                               url=url, dest=tmp_path / "cache" / "train_aria"
                               / f"clip-{number:06d}.tar")
              for number in (1, 2, 3)]
     real_fetch = download.fetch_with_resume
@@ -907,17 +921,17 @@ def test_write_error_surfaces_as_a_clean_message(server, tmp_path):
     script = (
         "import json, sys\n"
         "from pathlib import Path\n"
-        "import datasets.download as download\n"
+        "import egohoir_eval.datasets.download as download\n"
         "download.hf_paths_info = lambda *a, **k: (_ for _ in ()).throw("
         "download.DownloadError('offline'))\n"
-        "item = download.UrlItem(key='clip-000001.tar', adapter='HOT3D', "
+        "item = download.UrlItem(key='clip-000001.tar', "
         "url=sys.argv[1], dest=Path(sys.argv[2]))\n"
         "download.execute_plan([item], log=lambda message: print(message, flush=True))\n"
         "print('RESULT ' + json.dumps({'status': item.status, 'error': item.error}))\n")
     proc = subprocess.run(
         ["bash", "-c", f'ulimit -f {limit_blocks}; exec "$0" -c "$1" "$2" "$3"',
          sys.executable, script, url, str(dest)],
-        cwd=str(DATASETS_DIR.parent), capture_output=True, text=True)
+        cwd=str(ROOT), capture_output=True, text=True)
     assert proc.returncode == 0, proc.stderr
     assert "Traceback" not in proc.stderr
     result = json.loads(next(line for line in proc.stdout.splitlines()
@@ -956,7 +970,7 @@ def test_prepare_reports_a_clip_write_error_without_crashing(workspace, capsys):
 @needs_ffmpeg
 def test_prepare_prints_build_progress(workspace, capsys, monkeypatch):
     tmp_path, manifest, sources_map = workspace
-    monkeypatch.setattr("datasets.prepare.PROGRESS_EVERY", 1)
+    monkeypatch.setattr("egohoir_eval.datasets.prepare.PROGRESS_EVERY", 1)
     code = prepare_mod.main([
         "--manifest", str(manifest), "--relaxed-manifest",
         "--sources-json", str(sources_map),
@@ -970,7 +984,7 @@ def test_prepare_prints_build_progress(workspace, capsys, monkeypatch):
 def test_progress_lines_are_flushed(monkeypatch):
     """A redirected log (`nohup … > log`) must show progress while it
     happens, not when the block buffer fills."""
-    import datasets.prepare as prepare_module
+    import egohoir_eval.datasets.prepare as prepare_module
 
     class Output:
         def __init__(self):
@@ -999,9 +1013,9 @@ from pathlib import Path
 import numpy as np
 import pytest
 
-from datasets import prepare as prepare_mod
-from datasets import verify as verify_mod
-from datasets.manifest import (
+from egohoir_eval.datasets import prepare as prepare_mod
+from egohoir_eval.datasets import verify as verify_mod
+from egohoir_eval.datasets.manifest import (
     DEFAULT_MANIFEST_PATH, EXPECTED_PER_DATASET, EXPECTED_TOTAL,
     EXPECTED_TOTAL_FRAMES, load_source_manifest,
 )
@@ -1009,9 +1023,10 @@ from tests.fixtures import (
     make_fpha_dir, make_h2o_tree, make_hoi4d_tree, make_hot3d_tar,
     synthetic_manifest,
 )
-from tools.validate_predictions import load_manifest, validate
+from egohoir_eval.tools.validate_predictions import load_manifest, validate
 
-DATASETS_DIR = Path(__file__).resolve().parents[1] / "datasets"
+ROOT = Path(__file__).resolve().parents[1]
+DATASETS_DIR = ROOT / "src" / "egohoir_eval" / "datasets"
 
 needs_ffmpeg = pytest.mark.skipif(
     not shutil.which("ffmpeg") and not os.environ.get("EGOHOIR_REQUIRE_FFMPEG"),
@@ -1095,14 +1110,14 @@ def test_prepare_plan_lists_datasets_and_media(workspace, capsys):
     for token in ("HOT3D", "HOI4D", "H2O", "FPHA", "6 clips",
                   "MANUAL", "automatic"):
         assert token in out
-    from datasets.manifest import EXPECTED_TOTAL_FRAMES
+    from egohoir_eval.datasets.manifest import EXPECTED_TOTAL_FRAMES
     assert str(EXPECTED_TOTAL_FRAMES) not in out      # the frame total is not printed
 
 
 @needs_ffmpeg
 def test_prepare_plan_counts_a_verified_cache(workspace, monkeypatch, capsys):
     """A cache the build would reuse must not be reported as "to fetch"."""
-    from datasets import download
+    from egohoir_eval.datasets import download
     _, manifest, _ = workspace
     empty = ["--manifest", str(manifest), "--relaxed-manifest",
              "--plan", "--cache-dir", str(workspace[0] / "no-cache")]
@@ -1198,7 +1213,7 @@ def test_prepare_continues_after_interrupted_build(workspace):
         "--sources-json", str(sources_map), "--output", str(output)])
     assert code == 0
     # the orphan was rebuilt, not trusted
-    from datasets.adapters.base import count_decoded_frames
+    from egohoir_eval.datasets.adapters.base import count_decoded_frames
     assert count_decoded_frames(output / "clips" / "001997" / "video.mp4") == 6
 
 
@@ -1330,7 +1345,7 @@ def test_every_published_window_is_at_most_150_frames():
     """No published clip is longer than the 150-frame window. The milk take
     `fpha-s-1-pour-milk-2` has 160 color frames on disk; it is published as
     its first 150 (`0-based:0..149`), like every other window."""
-    from datasets.manifest import EXPECTED_TOTAL_FRAMES
+    from egohoir_eval.datasets.manifest import EXPECTED_TOTAL_FRAMES
     records = load_source_manifest()
     assert max(r.frame_count for r in records) == 150
     milk = next(r for r in records if r.slice_id == "fpha-s-1-pour-milk-2")
@@ -1454,18 +1469,18 @@ def test_manifest_carries_no_privileged_columns():
 
 
 def test_docs_carry_official_links_and_language_toggles():
-    readme = (DATASETS_DIR / "README.md").read_text(encoding="utf-8")
-    readme_cn = (DATASETS_DIR / "README_cn.md").read_text(encoding="utf-8")
+    readme = (ROOT / "docs" / "datasets.md").read_text(encoding="utf-8")
+    readme_cn = (ROOT / "docs" / "datasets_cn.md").read_text(encoding="utf-8")
     for dataset, link in {
         "HOT3D": "huggingface.co/datasets/bop-benchmark/hot3d",
         "HOI4D": "hoi4d.github.io",
         "H2O": "h2odataset.ethz.ch",
         "FPHA": "github.com/guiggh/hand_pose_action",
     }.items():
-        for name, text in (("README", readme), ("README_cn", readme_cn)):
+        for name, text in (("datasets.md", readme), ("datasets_cn.md", readme_cn)):
             assert link in text, f"{dataset} official link missing from {name}"
-    assert "](README_cn.md)" in readme, "README: toggle to CN missing"
-    assert "](README.md)" in readme_cn, "README_cn: toggle to EN missing"
+    assert "](datasets_cn.md)" in readme, "datasets.md: toggle to CN missing"
+    assert "](datasets.md)" in readme_cn, "datasets_cn.md: toggle to EN missing"
 
 
 def test_single_authoritative_manifest():
@@ -1598,12 +1613,12 @@ def test_verifier_cross_checks_native_manifest(workspace):
 # ==========================================================================
 
 def test_corrupt_cache_is_quarantined_and_redownloaded(server, tmp_path):
-    """Known-bad digest must never be used or labeled 'unverified'."""
-    from datasets.download import UrlItem, execute_plan, cache_state
+    """A cached file of the wrong size is never used or labeled 'unverified'."""
+    from egohoir_eval.datasets.download import UrlItem, execute_plan, cache_state
     url, payload, _ = server
     import hashlib
     dest = tmp_path / "cache" / "train_aria" / "clip-000001.tar"
-    item = UrlItem(key="clip-000001.tar", adapter="HOT3D", url=url, dest=dest,
+    item = UrlItem(key="clip-000001.tar", url=url, dest=dest,
                    sha256=hashlib.sha256(payload.read_bytes()).hexdigest(),
                    size=payload.stat().st_size)
     dest.parent.mkdir(parents=True)
@@ -1611,23 +1626,21 @@ def test_corrupt_cache_is_quarantined_and_redownloaded(server, tmp_path):
     assert cache_state(item) == "corrupt"
     execute_plan([item])
     assert item.status == "downloaded"            # re-fetched, not skipped
-    assert not (tmp_path / "cache" / "train_aria" /
-                "clip-000001.tar.corrupt").exists() or True
-    # corrupt file was quarantined away from the live name
-    live_ok = hashlib.sha256(dest.read_bytes()).hexdigest() == item.sha256
-    assert live_ok
+    # the corrupt copy was moved aside from the live name; the live file is the fetched one
+    quarantine = dest.with_name(dest.name + ".corrupt")
+    assert quarantine.read_bytes() == b"corrupted bytes"
+    assert dest.read_bytes() == payload.read_bytes()
 
 
 def test_corrupt_cache_failure_is_reported(tmp_path, monkeypatch):
     """Redownload failure => failed status, never 'usable'."""
-    from datasets.download import UrlItem, execute_plan, cache_state
-    monkeypatch.setattr("datasets.download.RETRY_BACKOFF_SECONDS", 0.05)
+    from egohoir_eval.datasets.download import UrlItem, execute_plan, cache_state
+    monkeypatch.setattr("egohoir_eval.datasets.download.RETRY_BACKOFF_SECONDS", 0.05)
     dest = tmp_path / "cache" / "train_aria" / "clip-x.tar"
     dest.parent.mkdir(parents=True)
     dest.write_bytes(b"bad")
-    item = UrlItem(key="clip-x.tar", adapter="HOT3D",
-                   url="http://127.0.0.1:9/unreachable.tar",
-                   dest=dest, sha256="0" * 64, size=3)
+    item = UrlItem(key="clip-x.tar", url="http://127.0.0.1:9/unreachable.tar",
+                   dest=dest, sha256="0" * 64, size=4)   # the hub publishes 4 bytes; 3 are on disk
     assert cache_state(item) == "corrupt"
     execute_plan([item], log=lambda *a: None)
     assert item.status == "failed" and item.error
@@ -1638,8 +1651,8 @@ def test_shuffled_tar_members_ordered_by_frame_id(tmp_path):
     """Output ordinals follow frame ids, never tar listing order."""
     import subprocess
     import tarfile
-    from datasets.adapters import get_adapter
-    from datasets.manifest import SliceRecord
+    from egohoir_eval.datasets.adapters import get_adapter
+    from egohoir_eval.datasets.manifest import SliceRecord
     tar_path = tmp_path / "clip-009991.tar"
     with tarfile.open(tar_path, "w") as archive:
         for frame_id, color in [(1, "green"), (0, "red")]:  # shuffled
@@ -1668,9 +1681,9 @@ def test_shuffled_tar_members_ordered_by_frame_id(tmp_path):
 @needs_ffmpeg
 def test_duplicate_frame_id_in_tar_rejected(tmp_path):
     import tarfile
-    from datasets.adapters.base import ExtractionError
-    from datasets.adapters import get_adapter
-    from datasets.manifest import SliceRecord
+    from egohoir_eval.datasets.adapters.base import ExtractionError
+    from egohoir_eval.datasets.adapters import get_adapter
+    from egohoir_eval.datasets.manifest import SliceRecord
     from tests.fixtures import make_jpeg
     tar_path = tmp_path / "clip-009992.tar"
     with tarfile.open(tar_path, "w") as archive:
@@ -1794,7 +1807,7 @@ def test_prepare_never_builds_from_another_subjects_take(tmp_path):
 def test_frozen_manifest_identity_is_pinned():
     """The shipped roster has one version. Its digest and the version label
     are pinned together, so the TSV cannot change without a deliberate bump."""
-    from datasets.manifest import (DATASET_VERSION, FROZEN_MANIFEST_SHA256, MANIFEST_SCHEMA,
+    from egohoir_eval.datasets.manifest import (DATASET_VERSION, FROZEN_MANIFEST_SHA256, MANIFEST_SCHEMA,
                                    manifest_digest, manifest_identity)
     assert isinstance(DATASET_VERSION, str) and DATASET_VERSION
     assert manifest_identity() == {"sha256": FROZEN_MANIFEST_SHA256, "format": "tsv",
@@ -1803,7 +1816,7 @@ def test_frozen_manifest_identity_is_pinned():
 
 
 def test_manifest_identity_distinguishes_versions(tmp_path):
-    from datasets.manifest import FROZEN_MANIFEST_SHA256, manifest_identity
+    from egohoir_eval.datasets.manifest import FROZEN_MANIFEST_SHA256, manifest_identity
     lines = DEFAULT_MANIFEST_PATH.read_text(encoding="utf-8").splitlines()
     column = lines[0].split("\t").index("frame_count")
     cells = lines[1].split("\t")
@@ -1819,7 +1832,7 @@ def test_manifest_identity_distinguishes_versions(tmp_path):
 
 @needs_ffmpeg
 def test_prepare_and_verify_reports_name_the_manifest_version(workspace, capsys):
-    from datasets.manifest import manifest_digest
+    from egohoir_eval.datasets.manifest import manifest_digest
     tmp_path, manifest, sources_map = workspace
     output = tmp_path / "egohoir-data"
     prepare_mod.main(["--manifest", str(manifest), "--relaxed-manifest",
@@ -1872,7 +1885,7 @@ def test_image_sequence_frames_mode_needs_no_ffmpeg(tmp_path, monkeypatch):
              resolution=RES, source_release="FPHA-annotations-v1_1",
              source_sequence="Subject_1/pour_milk/1", camera_stream="color",
              source_frame_ids="0-based:0..3", object_prompt="milk")])
-    monkeypatch.setattr("datasets.adapters.base.ffmpeg_available", lambda: False)
+    monkeypatch.setattr("egohoir_eval.datasets.adapters.base.ffmpeg_available", lambda: False)
     monkeypatch.setattr(verify_mod.shutil, "which", lambda name: None)
     assert prepare_mod.main(["--manifest", str(manifest), "--relaxed-manifest", "--dataset", "fpha",
                              "--source-root", str(tmp_path / "sources" / "fpha"),

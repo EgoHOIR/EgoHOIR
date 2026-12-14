@@ -12,7 +12,7 @@ below are in this repository.
 | hand–object | `egohoir-v1-native-hoi` | egocentric RGB video + the official object name | the two hand arrays and the four object arrays |
 
 One population of 522 clips, the frozen Source Manifest
-`datasets/manifests/source_manifest.tsv`. Neither track provides
+`src/egohoir_eval/datasets/manifests/source_manifest.tsv`. Neither track provides
 ground-truth geometry, masks, camera intrinsics or depth, and a method may
 not use such privileged annotations of the source datasets as additional
 inference inputs (`PROTOCOL.md` §2).
@@ -46,8 +46,8 @@ One file per clip, `<slice_id>.npz`, named exactly as the manifest's
   is never expressed by zero-filling or interpolation, and valid arrays
   are never fabricated.
 
-**Prediction directory** (the input of `tools/validate_predictions.py`
-and `tools/pack_submission.py`). One `<slice_id>.npz` per clip, named
+**Prediction directory** (the input of `egohoir-validate-predictions`
+and `egohoir-pack`). One `<slice_id>.npz` per clip, named
 exactly as the population manifest's `slice_id` — case-sensitive,
 leading zeros kept. The files may sit at the top level or in
 sub-directories of any name and depth; a directory name carries no
@@ -123,15 +123,15 @@ training data.
   score.
 - Formal scoring runs organizer-side against the benchmark ground truth,
   with the organizers' seed set — the seed set fixes the evaluator's
-  random draws. The evaluator in this repository (`evaluate.py`,
-  `evaluate_benchmark.py`, `eval/`) is the implementation; it runs with
+  random draws. The evaluator in this repository (the commands `egohoir-evaluate`
+  and `egohoir-evaluate-benchmark`) is the implementation; it runs with
   the seed set given by `--seed-set` (default: the bundled `public-v1`)
   and names that set in every report. A result obtained locally is a
   local result, not an official one.
 
 ## Submission packages
 
-A submission is one ZIP built by `tools/pack_submission.py`:
+A submission is one ZIP built by `egohoir-pack`:
 
 ```text
 submission.zip
@@ -176,17 +176,17 @@ submission.zip
   when that is the frozen Source Manifest). A bundle without it stays
   valid.
 - `training_data_declaration` is your own statement (template
-  `schemas/declaration.example.json`, shipped unacknowledged).
+  `src/egohoir_eval/schemas/declaration.example.json`, shipped unacknowledged).
   `evaluated_overlap` must list any overlap with evaluated recordings
   (`none` is the expected value); `license_acknowledged` must be `true`
   once you have read and accepted each source dataset's license.
 
 The packager validates the prediction directory first, builds the ZIP
-and independently re-verifies the archive. `tools/validate_submission.py`
+and independently re-verifies the archive. `egohoir-validate-submission`
 is the same check the organizers run on every bundle, and a rejected
 bundle is not scored. A bundle is rejected when:
 
-- `manifest.json` does not follow `schemas/submission.schema.json`;
+- `manifest.json` does not follow `src/egohoir_eval/schemas/submission.schema.json`;
 - the archive is malformed or unsafe — duplicate, absolute or traversing
   member names, encrypted or symlink members, or more than 4096 files,
   32 GiB in total, 2 GiB per file by default;
@@ -203,6 +203,6 @@ Everything in this repository is released together as **EgoHOIR v1**:
 | evaluator | `v1` | reports carry `egohoir-eval.report.v1` |
 | submission protocol | `v1` | `egohoir-eval.submission.v1` — the only accepted one |
 | data | `v1`, frozen on 2026-12-03 | `egohoir-eval.datasets.source_manifest.v1` |
-| seed set | `public-v1` | `seeds/public-v1.json` — the default of `--seed-set` |
+| seed set | `public-v1` | `src/egohoir_eval/seeds/public-v1.json` — the default of `--seed-set` |
 
 Every report names the evaluator version, the seed set and the manifest it consumed.

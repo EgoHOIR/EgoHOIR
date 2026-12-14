@@ -8,7 +8,7 @@ versioned evaluator, for the scoring).
 ## 0. Status
 
 Evaluator v1. The public manifest is
-frozen at `datasets/manifests/source_manifest.tsv` (522 clips, windows
+frozen at `src/egohoir_eval/datasets/manifests/source_manifest.tsv` (522 clips, windows
 of at most 150 frames) and is consumed as an input — nothing here
 re-derives,
 re-filters, or de-duplicates it. Benchmark GT is excluded from the
@@ -66,7 +66,7 @@ formal scoring runs organizer-side.
   obtaining the clips and for validation; participants never maintain a
   second roster.
 - The manifest carries name-based source identification only; the
-  frozen manifest is `datasets/manifests/source_manifest.tsv`.
+  frozen manifest is `src/egohoir_eval/datasets/manifests/source_manifest.tsv`.
 - Evaluation iterates the manifest, not the prediction directory:
   missing, invalid, blocked, and gate-failed clips stay in the fixed
   denominator.
@@ -77,7 +77,7 @@ formal scoring runs organizer-side.
 
 `SPEC.md` is the normative prediction specification (arrays, shapes,
 dtypes, coordinate conventions, validity semantics). The static
-validator (`tools/validate_predictions.py`) checks the
+validator (`egohoir-validate-predictions`) checks the
 machine-checkable parts — names, shapes, dtypes, masks, face indices,
 rigid-pose structure, frame counts against the manifest, clip-id
 bookkeeping, and the array set the track requires. Units,
@@ -90,12 +90,12 @@ declaration (§6) covers a method's training data.
 - The submission container, its manifest schema
   (`egohoir-eval.submission.v1`, with benchmark id and training-data
   declaration), and the packager are specified in `SPEC.md` ("Submission
-  packages") and `schemas/submission.schema.json`.
+  packages") and `src/egohoir_eval/schemas/submission.schema.json`.
 - The packager validates before packing (prediction-level check against
   the public manifest, including the track's array set; legal missing
   predictions are listed and packed around) and independently
   re-verifies the finished archive.
-- The organizer-side gate `tools/validate_submission.py` re-checks
+- The organizer-side gate `egohoir-validate-submission` re-checks
   every bundle before scoring; its rejection codes are the only
   negotiation basis, and a bundle it rejects is not scored.
 - The submission channel (where to send the ZIP) is opened by the
@@ -127,7 +127,7 @@ declaration (§6) covers a method's training data.
 Hand pose (global and wrist-relative), object surface geometry, object
 motion, hand–object relative geometry, recovery availability, and the
 coverage-aware system score, summarized in `SPEC.md` ("Official
-scoring") and implemented by the versioned evaluator (`eval/scoring.py`),
+scoring") and implemented by the versioned evaluator (`egohoir_eval.eval.scoring`),
 which is normative for the algorithms. The protocol-level rules:
 
 - The score is computed over the fixed population. A clip the method did

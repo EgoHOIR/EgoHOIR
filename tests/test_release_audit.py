@@ -17,8 +17,8 @@ A finding names the rule, the file and the line. It never prints a matched value
 
 Run it with the test suite, or on its own (standard library only):
 
-    python -m pytest tests/test_release_audit.py
-    python -m tests.test_release_audit [RELEASE.zip]
+    uv run --no-sync pytest tests/test_release_audit.py
+    uv run --no-sync python -m tests.test_release_audit [RELEASE.zip]
 
 With an archive given, its members are audited the same way and compared with
 the working tree. Generic interface names such as ``ground_truth`` or
@@ -46,55 +46,58 @@ RELEASE_FILES = frozenset({
     "README.md",
     "README_cn.md",
     "SPEC.md",
-    "datasets/__init__.py",
-    "datasets/README.md",
-    "datasets/README_cn.md",
-    "datasets/manifest.py",
-    "datasets/download.py",
-    "datasets/prepare.py",
-    "datasets/verify.py",
-    "datasets/manifests/source_manifest.tsv",
-    "datasets/adapters/__init__.py",
-    "datasets/adapters/base.py",
-    "datasets/adapters/hot3d.py",
-    "datasets/adapters/hoi4d.py",
-    "datasets/adapters/h2o.py",
-    "datasets/adapters/fpha.py",
-    "eval/__init__.py",
-    "eval/case.py",
-    "eval/core/__init__.py",
-    "eval/core/fair_correspondence.py",
-    "eval/core/injective_surface.py",
-    "eval/core/metrics.py",
-    "eval/core/registration.py",
-    "eval/scoring.py",
-    "eval/seeds.py",
-    "eval/tracks.py",
-    "evaluate.py",
-    "evaluate_benchmark.py",
-    "example/__init__.py",
-    "example/synthetic/__init__.py",
-    "example/synthetic/README.md",
-    "example/synthetic/generate_demo.py",
-    "example/synthetic/meta.json",
-    "schemas/declaration.example.json",
-    "schemas/result.example.json",
-    "schemas/result.schema.json",
-    "schemas/submission.schema.json",
-    "seeds/public-v1.json",
+    "docs/datasets.md",
+    "docs/datasets_cn.md",
+    "docs/synthetic-demo.md",
     "pyproject.toml",
-    "uv.lock",
+    "src/egohoir_eval/__init__.py",
+    "src/egohoir_eval/datasets/__init__.py",
+    "src/egohoir_eval/datasets/adapters/__init__.py",
+    "src/egohoir_eval/datasets/adapters/base.py",
+    "src/egohoir_eval/datasets/adapters/fpha.py",
+    "src/egohoir_eval/datasets/adapters/h2o.py",
+    "src/egohoir_eval/datasets/adapters/hoi4d.py",
+    "src/egohoir_eval/datasets/adapters/hot3d.py",
+    "src/egohoir_eval/datasets/artifacts.py",
+    "src/egohoir_eval/datasets/download.py",
+    "src/egohoir_eval/datasets/manifest.py",
+    "src/egohoir_eval/datasets/manifests/source_manifest.tsv",
+    "src/egohoir_eval/datasets/prepare.py",
+    "src/egohoir_eval/datasets/verify.py",
+    "src/egohoir_eval/eval/__init__.py",
+    "src/egohoir_eval/eval/case.py",
+    "src/egohoir_eval/eval/core/__init__.py",
+    "src/egohoir_eval/eval/core/fair_correspondence.py",
+    "src/egohoir_eval/eval/core/injective_surface.py",
+    "src/egohoir_eval/eval/core/metrics.py",
+    "src/egohoir_eval/eval/core/registration.py",
+    "src/egohoir_eval/eval/scoring.py",
+    "src/egohoir_eval/eval/seeds.py",
+    "src/egohoir_eval/eval/tracks.py",
+    "src/egohoir_eval/evaluate.py",
+    "src/egohoir_eval/evaluate_benchmark.py",
+    "src/egohoir_eval/example/__init__.py",
+    "src/egohoir_eval/example/synthetic/__init__.py",
+    "src/egohoir_eval/example/synthetic/generate_demo.py",
+    "src/egohoir_eval/example/synthetic/meta.json",
+    "src/egohoir_eval/schemas/declaration.example.json",
+    "src/egohoir_eval/schemas/result.example.json",
+    "src/egohoir_eval/schemas/result.schema.json",
+    "src/egohoir_eval/schemas/submission.schema.json",
+    "src/egohoir_eval/seeds/public-v1.json",
+    "src/egohoir_eval/tools/__init__.py",
+    "src/egohoir_eval/tools/pack_submission.py",
+    "src/egohoir_eval/tools/validate_predictions.py",
+    "src/egohoir_eval/tools/validate_submission.py",
     "tests/__init__.py",
     "tests/fixtures.py",
     "tests/test_dataset.py",
     "tests/test_evaluation.py",
     "tests/test_registration_depth.py",
     "tests/test_release_audit.py",
+    "tests/test_spec_constants.py",
     "tests/test_submission.py",
-    "tools/__init__.py",
-    "tools/pack_submission.py",
-    "tools/validate_predictions.py",
-    "tools/validate_submission.py",
+    "uv.lock",
 })
 
 # Ground truth, predictions, media, model meshes and archives are never released;
@@ -103,13 +106,13 @@ DATA_SUFFIXES = (".npz", ".npy", ".mp4", ".avi", ".mov", ".mkv", ".obj", ".ply",
                  ".glb", ".gltf", ".pkl", ".pickle", ".pt", ".pth", ".h5", ".zip", ".tar",
                  ".gz", ".tgz", ".7z", ".rar", ".bin")
 CREDENTIAL_SUFFIXES = (".pem", ".key", ".p12")
-PUBLIC_SEED_SET = "seeds/public-v1.json"
+PUBLIC_SEED_SET = "src/egohoir_eval/seeds/public-v1.json"
 SEED_SET_SCHEMA = "egohoir-eval.seed-set.v1"
 # The evaluator's random draws come from a seed set; a seed written into this code would bypass it.
 EVALUATOR_CODE = frozenset({
-    "evaluate.py", "evaluate_benchmark.py", "eval/case.py", "eval/scoring.py", "eval/tracks.py",
-    "eval/core/fair_correspondence.py", "eval/core/injective_surface.py",
-    "eval/core/metrics.py", "eval/core/registration.py",
+    "src/egohoir_eval/evaluate.py", "src/egohoir_eval/evaluate_benchmark.py", "src/egohoir_eval/eval/case.py", "src/egohoir_eval/eval/scoring.py",
+    "src/egohoir_eval/eval/tracks.py", "src/egohoir_eval/eval/core/fair_correspondence.py", "src/egohoir_eval/eval/core/injective_surface.py",
+    "src/egohoir_eval/eval/core/metrics.py", "src/egohoir_eval/eval/core/registration.py",
 })
 
 # Token formats and quoted credential assignments. Names of variables that read a
@@ -184,7 +187,7 @@ def audit_files(files: dict[str, bytes]) -> list[str]:
             findings.append(f"credential-file: {name}")
         if name.endswith(".jsonl"):
             findings.append(f"record-file: {name}")
-        if name.startswith("seeds/") and name != PUBLIC_SEED_SET:
+        if name.startswith("src/egohoir_eval/seeds/") and name != PUBLIC_SEED_SET:
             findings.append(f"seed-set-file: {name}")
     for name in sorted(RELEASE_FILES - files.keys()):
         findings.append(f"missing-file: {name}")
@@ -247,12 +250,12 @@ def _blank_release() -> dict[str, bytes]:
 def test_the_allowlist_passes_its_own_audit():
     assert audit_files(_blank_release()) == []
     assert RELEASE_FILES >= {"README.md", "SPEC.md", "PROTOCOL.md", "LICENSE",
-                             "datasets/manifests/source_manifest.tsv", "seeds/public-v1.json",
-                             "evaluate.py", "evaluate_benchmark.py"}
+                             "src/egohoir_eval/datasets/manifests/source_manifest.tsv", PUBLIC_SEED_SET,
+                             "src/egohoir_eval/evaluate.py", "src/egohoir_eval/evaluate_benchmark.py"}
 
 
 def test_a_file_outside_the_allowlist_is_a_finding():
-    for name in ("seeds/another-set.json", "gt/001878.npz", "notes/internal-report.md",
+    for name in ("src/egohoir_eval/seeds/another-set.json", "gt/001878.npz", "notes/internal-report.md",
                  ".env", "notes/scratch.txt", "reference_manifest.jsonl", "dist/package.zip"):
         assert f"not-allowed-file: {name}" in audit_files({**_blank_release(), name: b""}), name
     without_readme = {name: b"" for name in RELEASE_FILES if name != "README.md"}
@@ -266,7 +269,7 @@ def test_payloads_credential_files_records_and_private_seed_sets_are_named_as_su
                        (".env.local", "credential-file"),
                        ("reference_manifest.jsonl", "record-file"),
                        ("results/per_clip.jsonl", "record-file"),
-                       ("seeds/private-set.json", "seed-set-file")):
+                       ("src/egohoir_eval/seeds/private-set.json", "seed-set-file")):
         findings = audit_files({**_blank_release(), name: b""})
         assert f"{rule}: {name}" in findings, name
     assert "credential-file: .env.example" not in audit_files({**_blank_release(), ".env.example": b""})
@@ -275,9 +278,9 @@ def test_payloads_credential_files_records_and_private_seed_sets_are_named_as_su
 def test_a_seed_set_document_is_accepted_only_for_the_public_set():
     document = json.dumps({"schema": SEED_SET_SCHEMA, "name": "x", "registration": {},
                            "exam_points": 1, "assignment_pool": 2}).encode()
-    findings = audit_files({**_blank_release(), "schemas/other.json": document,
+    findings = audit_files({**_blank_release(), "src/egohoir_eval/schemas/other.json": document,
                             PUBLIC_SEED_SET: document})
-    assert "seed-set-document: schemas/other.json" in findings
+    assert "seed-set-document: src/egohoir_eval/schemas/other.json" in findings
     assert not any("public-v1" in finding for finding in findings)
 
 
@@ -291,7 +294,7 @@ def test_credentials_are_reported_without_their_value():
         assert any(f.startswith("credential: README.md:1:") for f in findings), findings
         assert all(secret not in finding for finding in findings), findings
     # ordinary code and vocabulary are not credentials
-    assert audit_files({**_blank_release(), "datasets/download.py": b'token = os.environ.get("HF_TOKEN")'}) == []
+    assert audit_files({**_blank_release(), "src/egohoir_eval/datasets/download.py": b'token = os.environ.get("HF_TOKEN")'}) == []
     assert audit_files({**_blank_release(), "README.md": b"export HF_TOKEN in your shell; ground truth and masks stay organizer-side"}) == []
 
 
@@ -311,10 +314,10 @@ def test_private_paths_urls_and_pasted_agent_records_are_findings():
 
 
 def test_a_seed_written_into_the_evaluator_is_a_finding():
-    for name in ("eval/core/metrics.py", "evaluate.py"):
+    for name in ("src/egohoir_eval/eval/core/metrics.py", "src/egohoir_eval/evaluate.py"):
         assert f"hard-coded-seed: {name}:1" in audit_files({**_blank_release(), name: b"STAR_SEED = 7"}), name
     drawn = b"def exam_points(gt, anchor, exam_seed):\n    rng = np.random.default_rng(seed)"
-    assert audit_files({**_blank_release(), "eval/core/metrics.py": drawn}) == []
+    assert audit_files({**_blank_release(), "src/egohoir_eval/eval/core/metrics.py": drawn}) == []
 
 
 _REQUIREMENT = re.compile(r"([A-Za-z0-9][A-Za-z0-9._-]*)\s*(.*)")

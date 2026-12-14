@@ -16,13 +16,11 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
-from eval.case import load_case
-from eval.core.registration import RealGeometryError, _registration_acceptance
-from evaluate import evaluate
-from example.synthetic.generate_demo import generate_ground_truth
+from egohoir_eval.eval.case import load_case
+from egohoir_eval.eval.core.registration import _registration_acceptance
+from egohoir_eval.evaluate import evaluate
+from egohoir_eval.example.synthetic.generate_demo import generate_ground_truth
 
 # A directory outside the tree for the synthetic reference. The TemporaryDirectory
 # object stays bound to a name: while it lives the directory lives, and it goes
@@ -75,14 +73,12 @@ def _cloud(seed: int) -> np.ndarray:
 def test_depth_check_applies_while_the_reference_is_in_front():
     reference = _cloud(0)
     identity = np.eye(4)
-    assert _registration_acceptance(identity, reference, reference, enforce=False)["checks"]["positive_depth"]
+    assert _registration_acceptance(identity, reference, reference)["checks"]["positive_depth"]
     behind = reference.copy()
     behind[0, 2] = -0.001
-    checks = _registration_acceptance(identity, behind, reference, enforce=False)["checks"]
+    checks = _registration_acceptance(identity, behind, reference)["checks"]
     assert not checks["positive_depth"]
     assert [name for name, passed in checks.items() if not passed] == ["positive_depth"]
-    with pytest.raises(RealGeometryError, match="positive_depth"):
-        _registration_acceptance(identity, behind, reference)
 
 
 def test_depth_check_is_not_applied_when_the_reference_crosses_the_camera_plane():
@@ -90,6 +86,6 @@ def test_depth_check_is_not_applied_when_the_reference_crosses_the_camera_plane(
     reference[:, 2] -= 0.42                      # the same surface, now centred 2 cm in front of the camera
     identity = np.eye(4)
     assert (reference[:, 2] <= 0.0).any()
-    checks = _registration_acceptance(identity, reference, reference, enforce=False)["checks"]
+    checks = _registration_acceptance(identity, reference, reference)["checks"]
     assert checks["positive_depth"]
     assert all(checks.values())

@@ -16,15 +16,13 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
-from eval.case import EvalCaseError, load_case
-from eval.seeds import PUBLIC_SEED_SET, STREAMS, SeedSetError, load_seed_set
-from evaluate import evaluate
-from example.synthetic.generate_demo import generate_ground_truth, perturb
+from egohoir_eval.eval.case import EvalCaseError, load_case
+from egohoir_eval.eval.seeds import PUBLIC_SEED_SET, STREAMS, SeedSetError, load_seed_set
+from egohoir_eval.evaluate import evaluate
+from egohoir_eval.example.synthetic.generate_demo import generate_ground_truth, perturb
 
-SYNTHETIC = ROOT / "example" / "synthetic"
+SYNTHETIC = ROOT / "src" / "egohoir_eval" / "example" / "synthetic"
 META = SYNTHETIC / "meta.json"
 
 HAND_KEYS = ("hand_joints", "hand_valid")
@@ -174,7 +172,7 @@ def test_prediction_surface_without_area_fails_the_gate(tmp_path):
     """A prediction mesh collapsed to a point is a legal file that no registration can
     sample. It is the method's own output as well: a failed gate under the
     registration's reason, which the runner scores zero."""
-    from evaluate_benchmark import evaluate_clip
+    from egohoir_eval.evaluate_benchmark import evaluate_clip
 
     with np.load(PREDICTION, allow_pickle=False) as archive:
         vertices = archive["object_vertices"]
@@ -193,8 +191,8 @@ def test_reference_surface_without_area_is_not_the_predictions_failure(tmp_path)
     """The reference's surfaces are sampled outside the rule above: a reference that
     cannot be sampled is the organizer's side. It is raised, and the runner keeps it as
     an infrastructure failure — never a zero of the method (PROTOCOL.md, section 8)."""
-    from eval.core.registration import RealGeometryError
-    from evaluate_benchmark import INFRASTRUCTURE_STATUSES, evaluate_clip
+    from egohoir_eval.eval.core.registration import RealGeometryError
+    from egohoir_eval.evaluate_benchmark import INFRASTRUCTURE_STATUSES, evaluate_clip
 
     with np.load(GROUND_TRUTH, allow_pickle=False) as archive:
         vertices = archive["object_vertices"]
@@ -228,18 +226,18 @@ def test_public_seed_set_is_bundled():
     seeds = load_seed_set()
     assert seeds.name == PUBLIC_SEED_SET == "public-v1"
     assert load_seed_set("public-v1") == seeds
-    assert load_seed_set(str(ROOT / "seeds" / "public-v1.json")) == seeds
+    assert load_seed_set(str(ROOT / "src" / "egohoir_eval" / "seeds" / "public-v1.json")) == seeds
     values = _eight_seeds(seeds)
     assert len(values) == 8 and len(set(values)) == 8
     assert all(isinstance(value, int) and 0 <= value < 2 ** 32 for value in values)
-    document = json.loads((ROOT / "seeds" / "public-v1.json").read_text(encoding="utf-8"))
+    document = json.loads((ROOT / "src" / "egohoir_eval" / "seeds" / "public-v1.json").read_text(encoding="utf-8"))
     assert seeds.to_dict() == {key: document[key] for key in seeds.to_dict()}
 
 
 def test_public_seed_set_follows_its_documented_derivation():
     """Every public seed is the number the published rule derives from its role."""
     import hashlib
-    document = json.loads((ROOT / "seeds" / "public-v1.json").read_text(encoding="utf-8"))
+    document = json.loads((ROOT / "src" / "egohoir_eval" / "seeds" / "public-v1.json").read_text(encoding="utf-8"))
     roles = [f"registration/{stream}/{side}" for stream in STREAMS for side in ("method", "gt")]
     roles += ["exam_points", "assignment_pool"]
     derived = [int.from_bytes(hashlib.sha256(
@@ -249,7 +247,7 @@ def test_public_seed_set_follows_its_documented_derivation():
 
 def test_a_seed_set_given_by_object_leaves_no_value_in_the_report():
     """A report carries the name of its seed set, whichever set that is — never one of its seeds."""
-    from eval.seeds import SeedSet
+    from egohoir_eval.eval.seeds import SeedSet
     seeds = SeedSet(name="private-set", fit=(4_000_000_011, 4_000_000_012),
                     selection=(4_000_000_021, 4_000_000_022), final_eval=(4_000_000_031, 4_000_000_032),
                     exam_points=4_000_000_041, assignment_pool=4_000_000_042)
@@ -328,7 +326,7 @@ def test_evaluate_cli_takes_a_seed_set(tmp_path):
     """``--seed-set`` takes a bundled name or a file; a set that cannot be used is a usage error."""
     def run(*extra):
         return subprocess.run(
-            [sys.executable, str(ROOT / "evaluate.py"), str(PREDICTION), str(GROUND_TRUTH),
+            [sys.executable, "-m", "egohoir_eval.evaluate", str(PREDICTION), str(GROUND_TRUTH),
              *extra], capture_output=True, text=True)
 
     out = tmp_path / "report.json"
@@ -589,10 +587,7 @@ def test_float32_inputs_accepted_and_widened(tmp_path):
 
 def test_validator_rejects_string_joints(tmp_path):
     """Prediction validator and evaluator loader share one format rule."""
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("vp", ROOT / "tools" / "validate_predictions.py")
-    vp = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(vp)
+    import egohoir_eval.tools.validate_predictions as vp
     predictions = tmp_path / "predictions"
     predictions.mkdir()
     with np.load(PREDICTION, allow_pickle=False) as archive:
@@ -607,10 +602,7 @@ def test_validator_rejects_string_joints(tmp_path):
 
 
 def test_corrupt_npz_rejected_by_both_validators(tmp_path):
-    import importlib.util
-    spec = importlib.util.spec_from_file_location("vp", ROOT / "tools" / "validate_predictions.py")
-    vp = importlib.util.module_from_spec(spec)
-    spec.loader.exec_module(vp)
+    import egohoir_eval.tools.validate_predictions as vp
     predictions = tmp_path / "predictions"
     predictions.mkdir()
     (predictions / "demo.npz").write_bytes(b"PK\x03\x04 not really a zip")
@@ -763,10 +755,8 @@ import sys
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
-from eval.scoring import (
+from egohoir_eval.eval.scoring import (
     CAPS_M,
     HAND_TRACK_METRICS,
     HO_TRACK_METRICS,
@@ -1011,11 +1001,9 @@ import numpy as np
 import pytest
 
 ROOT = Path(__file__).resolve().parents[1]
-if str(ROOT) not in sys.path:
-    sys.path.insert(0, str(ROOT))
 
-from evaluate_benchmark import run_benchmark
-from example.synthetic.generate_demo import generate_ground_truth, perturb
+from egohoir_eval.evaluate_benchmark import run_benchmark
+from egohoir_eval.example.synthetic.generate_demo import generate_ground_truth, perturb
 
 # A second directory for this section's files; the first one (_SYNTH) is still in use above.
 _SYNTH_2 = tempfile.TemporaryDirectory(prefix="egohoir-synth-", ignore_cleanup_errors=True)
@@ -1096,6 +1084,20 @@ def test_benchmark_in_worker_processes_gives_the_same_numbers(manifest, tmp_path
     assert many == one
 
 
+def test_benchmark_names_its_track(manifest, tmp_path):
+    """A benchmark id names one track: the run takes its track from the id, a track that is
+    not the benchmark's own stops the run, and so does an id that is not a benchmark."""
+    predictions = _copy_prediction(tmp_path / "predictions")
+    own = run_benchmark("egohoir-v1-native-hand", manifest, predictions, None, tmp_path / "own")
+    assert own["track"] == "hand" and own["benchmark_id"] == "egohoir-v1-native-hand"
+    with pytest.raises(SystemExit, match="is not the track of"):
+        run_benchmark("egohoir-v1-native-hand", manifest, predictions, "hand_object", tmp_path / "mixed")
+    assert not (tmp_path / "mixed").exists()
+    with pytest.raises(SystemExit, match="unknown benchmark"):
+        run_benchmark("egohoir-v1-native-hoii", manifest, predictions, "hand_object", tmp_path / "typo")
+    assert not (tmp_path / "typo").exists()
+
+
 def test_hand_track_summary_weighs_the_mean_error_by_valid_hand_frames(tmp_path):
     """Two delivered clips, 300 and 150 valid hand-frame instances, with different errors: the summary keeps
     the per-clip mean and adds the mean over every valid hand frame, which weighs the larger clip twice."""
@@ -1113,7 +1115,7 @@ def test_hand_track_summary_weighs_the_mean_error_by_valid_hand_frames(tmp_path)
     moved["hand_joints"] = moved["hand_joints"] + np.array([0.0, 0.0, 0.05])     # the hands 5 cm further along z
     _write_npz(predictions / "short.npz", moved)
     out = tmp_path / "results"
-    summary = run_benchmark("b", manifest, predictions, "hand", out)
+    summary = run_benchmark("egohoir-v1-native-hand", manifest, predictions, "hand", out)
     assert summary["status"] == "completed" and summary["population"]["evaluated_clips"] == 2
     rows = {row["clip_id"]: row for row in
             (json.loads(line) for line in (out / "per_clip.jsonl").read_text().splitlines())}
@@ -1143,7 +1145,7 @@ def test_hand_track_weighs_a_missing_clip_by_its_reference(tmp_path):
     ])
     predictions = _copy_prediction(tmp_path / "predictions")          # demo.npz only
     out = tmp_path / "results"
-    summary = run_benchmark("b", manifest, predictions, "hand", out)
+    summary = run_benchmark("egohoir-v1-native-hand", manifest, predictions, "hand", out)
     assert summary["status"] == "completed" and summary["evaluation_completed"] is True
     assert summary["population"] == {"expected_clips": 2, "evaluated_clips": 1, "expected_hand_frames": 450}
     expected_q = 0.5 * (1 - 0.008 / 0.3) + 0.5 * 1.0
@@ -1203,7 +1205,7 @@ def test_benchmark_runner_names_its_seed_set(manifest, tmp_path):
     default = run_benchmark("egohoir-v1-native-hand", manifest, predictions, "hand", tmp_path / "default")
     assert default["seed_set"] == "public-v1"
     named = _seed_set_file(tmp_path, name="run-set")
-    custom = run_benchmark("egohoir-v1-native-hand", manifest, predictions, "hand_object",
+    custom = run_benchmark("egohoir-v1-native-hoi", manifest, predictions, "hand_object",
                            tmp_path / "custom", seed_set=str(named))
     assert custom["seed_set"] == "run-set"
     metadata = json.loads((tmp_path / "custom" / "evaluation_metadata.json").read_text())
@@ -1220,7 +1222,7 @@ def test_result_schema_required_fields(manifest, tmp_path):
     predictions = _copy_prediction(tmp_path / "predictions")
     summary = run_benchmark("egohoir-v1-native-hoi", manifest, predictions,
                             "hand_object", tmp_path / "results")
-    schema = json.loads((ROOT / "schemas" / "result.schema.json").read_text())
+    schema = json.loads((ROOT / "src" / "egohoir_eval" / "schemas" / "result.schema.json").read_text())
     for field in schema["required"]:
         assert field in summary, field
     assert summary["schema"] == schema["properties"]["schema"]["const"]
@@ -1234,7 +1236,7 @@ def test_result_schema_required_fields(manifest, tmp_path):
     assert "null" in schema["properties"]["scores"]["properties"]["q"]["type"]
     text = (tmp_path / "results" / "summary.json").read_text()
     assert "NaN" not in text and "Infinity" not in text
-    example = json.loads((ROOT / "schemas" / "result.example.json").read_text())
+    example = json.loads((ROOT / "src" / "egohoir_eval" / "schemas" / "result.example.json").read_text())
     for field in schema["required"]:
         assert field in example, field
 
@@ -1245,7 +1247,7 @@ def test_missing_prediction_is_zero_credit_not_error(tmp_path):
     manifest = _write_manifest(tmp_path / "manifest.jsonl", [
         {"clip_id": "demo", "gt_path": str(GROUND_TRUTH), "frames": 150},
     ])
-    summary = run_benchmark("b", manifest, tmp_path / "empty_predictions",
+    summary = run_benchmark("egohoir-v1-native-hand", manifest, tmp_path / "empty_predictions",
                             "hand", tmp_path / "results")
     assert summary["status"] == "completed"
     assert summary["evaluation_completed"] is True
@@ -1262,7 +1264,7 @@ def test_hand_track_missing_clip_with_an_unreadable_reference_is_not_completed(t
     manifest = _write_manifest(tmp_path / "manifest.jsonl", [
         {"clip_id": "demo", "gt_path": str(tmp_path / "missing_gt.npz"), "frames": 150},
     ])
-    summary = run_benchmark("b", manifest, tmp_path / "empty_predictions",
+    summary = run_benchmark("egohoir-v1-native-hand", manifest, tmp_path / "empty_predictions",
                             "hand", tmp_path / "results")
     assert summary["status"] == "completed_with_infrastructure_errors"
     assert summary["evaluation_completed"] is False
@@ -1279,7 +1281,7 @@ def test_invalid_format_prediction(tmp_path):
         arrays = {k: archive[k] for k in archive.files if k != "object_valid"}
     with (predictions / "demo.npz").open("wb") as stream:
         np.savez_compressed(stream, **arrays)
-    summary = run_benchmark("b", manifest, predictions, "hand", tmp_path / "results")
+    summary = run_benchmark("egohoir-v1-native-hand", manifest, predictions, "hand", tmp_path / "results")
     assert summary["status_counts"] == {"INVALID_FORMAT": 1}
     assert summary["scores"]["S"] == 0.0
     rows = [json.loads(line) for line in (tmp_path / "results" / "per_clip.jsonl").read_text().splitlines()]
@@ -1291,7 +1293,7 @@ def test_frame_count_mismatch_is_invalid_format(tmp_path):
         {"clip_id": "demo", "gt_path": str(GROUND_TRUTH), "frames": 149},
     ])
     predictions = _copy_prediction(tmp_path / "predictions")
-    summary = run_benchmark("b", manifest, predictions, "hand", tmp_path / "results")
+    summary = run_benchmark("egohoir-v1-native-hand", manifest, predictions, "hand", tmp_path / "results")
     assert summary["status_counts"] == {"INVALID_FORMAT": 1}
     assert summary["population"]["evaluated_clips"] == 0
 
@@ -1301,7 +1303,7 @@ def test_reference_error_blocks_official_claim(tmp_path):
         {"clip_id": "demo", "gt_path": str(tmp_path / "missing_gt.npz"), "frames": 150},
     ])
     predictions = _copy_prediction(tmp_path / "predictions")
-    summary = run_benchmark("b", manifest, predictions, "hand", tmp_path / "results")
+    summary = run_benchmark("egohoir-v1-native-hand", manifest, predictions, "hand", tmp_path / "results")
     assert summary["status"] == "completed_with_infrastructure_errors"
     assert summary["evaluation_completed"] is False
     assert summary["status_counts"] == {"REFERENCE_ERROR": 1}
@@ -1320,7 +1322,7 @@ def test_registration_that_cannot_end_scores_zero_and_the_run_completes(tmp_path
         vertices = archive["object_vertices"]
     _object_mesh_replaced(PREDICTION, vertices * 12.0, predictions / "too_large.npz")
     out = tmp_path / "results"
-    summary = run_benchmark("b", manifest, predictions, "hand_object", out)
+    summary = run_benchmark("egohoir-v1-native-hoi", manifest, predictions, "hand_object", out)
     assert summary["status"] == "completed"
     assert summary["evaluation_completed"] is True
     assert summary["status_counts"] == {"VALID": 1, "GATE_FAILED": 1}
@@ -1340,7 +1342,7 @@ def test_registration_that_cannot_end_scores_zero_and_the_run_completes(tmp_path
 def test_unknown_prediction_files_are_listed(manifest, tmp_path):
     predictions = _copy_prediction(tmp_path / "predictions")
     np.savez_compressed(predictions / "stray.npz", junk=np.zeros(2))
-    summary = run_benchmark("b", manifest, predictions, "hand", tmp_path / "results")
+    summary = run_benchmark("egohoir-v1-native-hand", manifest, predictions, "hand", tmp_path / "results")
     assert summary["unknown_prediction_files"] == ["stray.npz"]
     assert summary["status_counts"] == {"VALID": 1}
 
@@ -1351,13 +1353,13 @@ def test_duplicate_manifest_clip_ids_rejected(tmp_path):
         {"clip_id": "demo", "gt_path": str(GROUND_TRUTH), "frames": 150},
     ])
     with pytest.raises(SystemExit, match="MANIFEST_DUPLICATE_CLIP_ID"):
-        run_benchmark("b", manifest, tmp_path / "predictions", "hand", tmp_path / "results")
+        run_benchmark("egohoir-v1-native-hand", manifest, tmp_path / "predictions", "hand", tmp_path / "results")
 
 
 def test_cli_runs_and_exits_zero(manifest, tmp_path):
     predictions = _copy_prediction(tmp_path / "predictions")
     result = subprocess.run(
-        [sys.executable, str(ROOT / "evaluate_benchmark.py"),
+        [sys.executable, "-m", "egohoir_eval.evaluate_benchmark",
          "--benchmark", "egohoir-v1-native-hand", "--manifest", str(manifest),
          "--predictions", str(predictions), "--track", "hand",
          "--seed-set", "public-v1",

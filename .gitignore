@@ -10,8 +10,8 @@ scripts/
 val/
 
 # Private evaluation assets — only the public seed set ships.
-seeds/*
-!seeds/public-v1.json
+src/egohoir_eval/seeds/*
+!src/egohoir_eval/seeds/public-v1.json
 private/
 reference_manifest*.jsonl
 gt/
