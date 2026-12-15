@@ -41,13 +41,15 @@ RELEASE_FILES = frozenset({
     ".python-version",
     "CITATION.cff",
     "LICENSE",
-    "PROTOCOL.md",
-    "PUBLIC_INTERFACE.md",
     "README.md",
     "README_cn.md",
-    "SPEC.md",
+    "docs/assets/method.jpg",
+    "docs/assets/teaser.jpg",
     "docs/datasets.md",
     "docs/datasets_cn.md",
+    "docs/protocol.md",
+    "docs/public-interface.md",
+    "docs/spec.md",
     "docs/synthetic-demo.md",
     "pyproject.toml",
     "src/egohoir_eval/__init__.py",
@@ -251,7 +253,7 @@ def _blank_release() -> dict[str, bytes]:
 
 def test_the_allowlist_passes_its_own_audit():
     assert audit_files(_blank_release()) == []
-    assert RELEASE_FILES >= {"README.md", "SPEC.md", "PROTOCOL.md", "LICENSE",
+    assert RELEASE_FILES >= {"README.md", "docs/spec.md", "docs/protocol.md", "LICENSE",
                              "src/egohoir_eval/datasets/manifests/source_manifest.tsv", PUBLIC_SEED_SET,
                              "src/egohoir_eval/evaluate.py", "src/egohoir_eval/evaluate_benchmark.py"}
 
@@ -305,9 +307,9 @@ def test_private_paths_urls_and_pasted_agent_records_are_findings():
     for name, text, rule in (
             ("README.md", f"see {home}", "absolute-home-path"),
             ("notes.md", "https://" + "git.example-intranet.org/team/private-repo", "unapproved-url"),
-            ("PROTOCOL.md", "http://" + "192.0.2.1/x", "unapproved-url"),
+            ("docs/protocol.md", "http://" + "192.0.2.1/x", "unapproved-url"),
             ("notes.md", "<task-" + "notification>", "agent-record"),
-            ("PROTOCOL.md", "<system-" + "reminder>", "agent-record")):
+            ("docs/protocol.md", "<system-" + "reminder>", "agent-record")):
         findings = audit_files({**_blank_release(), name: text.encode()})
         assert any(finding.startswith(f"{rule}: {name}:1") for finding in findings), (name, rule, findings)
     for okay in ("https://huggingface.co/datasets/bop-benchmark/hot3d",

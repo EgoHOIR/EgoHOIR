@@ -1,6 +1,6 @@
 #!/usr/bin/env python3
 """Validate a submission bundle before scoring. Fail-closed: a bundle with
-any finding below is REJECTED and is not scored (PROTOCOL.md §3).
+any finding below is REJECTED and is not scored (docs/protocol.md §3).
 
 Usage:
   uv run egohoir-validate-submission <bundle_dir_or_zip> \

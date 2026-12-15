@@ -42,7 +42,7 @@ BLOB_RADIUS = 0.05          # metres; keeps the injected object error ~4-5 mm
 WRIST_BASE = np.array([0.0, -0.12, 0.45])
 
 # OpenPose-21 finger chains: wrist; thumb_1..4; index_1..4; middle_1..4;
-# ring_1..4; pinky_1..4 (SPEC.md joint order).
+# ring_1..4; pinky_1..4 (docs/spec.md joint order).
 _CHAINS = (
     ((0.030, -0.010, 0.020), (0.038, 0.014, 0.012), (0.026, 0.020, 0.008), (0.016, 0.024, 0.004)),
     ((0.040, 0.000, 0.010), (0.034, 0.012, 0.014), (0.024, 0.018, 0.014), (0.015, 0.020, 0.010)),

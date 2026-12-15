@@ -31,7 +31,7 @@ MANIFEST_SCHEMA = "egohoir-eval.datasets.source_manifest.v1"
 # manifest version is identified by the sha256 of the file itself, and
 # DATASET_VERSION is the human-readable label of the one version shipped in
 # this package. Both change together with the TSV (tests pin the pair).
-DATASET_VERSION = "v1"          # the roster frozen on 2026-12-03
+DATASET_VERSION = "v1"          # the roster version
 # Datasets whose recordings contain one hand only, and the slot that hand
 # occupies on axis 1 of hand_joints (0 = left, 1 = right). FPHA is recorded
 # with the right hand alone. Hand metrics pair rows slot by slot, so a hand

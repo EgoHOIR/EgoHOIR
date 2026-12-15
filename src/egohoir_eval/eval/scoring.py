@@ -1,6 +1,6 @@
 """Official fixed-denominator scoring (paper protocol).
 
-Formulas are the protocol's own (normative text: PROTOCOL.md and SPEC.md,
+Formulas are the protocol's own (normative text: docs/protocol.md and docs/spec.md,
 "Official scoring"):
 
 - Official score per track:   S = sum(w_i * A_i * Q_i) / sum(w_i)
@@ -59,7 +59,7 @@ import math
 from typing import Any
 
 # Metric-specific normalization caps, metres (paper Table thresholds;
-# see SPEC.md, "Official scoring").
+# see docs/spec.md, "Official scoring").
 CAPS_M = {
     "mpjpe_cam": 0.300,
     "mpjpe_rr": 0.100,

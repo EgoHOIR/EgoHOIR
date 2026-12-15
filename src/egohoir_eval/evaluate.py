@@ -30,7 +30,7 @@ def run_registration(prediction: EvalCase, ground_truth: EvalCase, anchor: int,
 
     A registration that cannot end — its scale optimum on the search boundary, a
     prediction surface without area — is not evaluable for reasons of the method's
-    own output (SPEC.md, "Official scoring"): a failed gate that scores zero, never
+    own output (docs/spec.md, "Official scoring"): a failed gate that scores zero, never
     an evaluator error, so nothing is raised for it.  The reference's surfaces are
     sampled outside that rule: a reference that cannot be sampled is not the
     prediction's doing, and is raised.

@@ -12,9 +12,9 @@
 
 ## 1. 清单与规模
 
-权威名单是冻结的
-[`source_manifest.tsv`](../src/egohoir_eval/datasets/manifests/source_manifest.tsv)（数据 v1，
-2026-12-03 冻结，由文件 sha256 标识）。获取切片和校验预测都用它，不需要第二份名单。
+权威名单是
+[`source_manifest.tsv`](../src/egohoir_eval/datasets/manifests/source_manifest.tsv)（由文件
+sha256 标识）。获取切片和校验预测都用它，不需要第二份名单。
 
 | 数据集 | 切片数 | 源流 | 分辨率 · fps | 帧窗口 |
 |---|---:|---|---|---|

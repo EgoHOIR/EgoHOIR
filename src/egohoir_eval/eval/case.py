@@ -112,7 +112,7 @@ def _load_float(archive, key: str, role: str) -> np.ndarray:
     return raw.astype(np.float64)
 
 
-# Resource ceilings (SPEC.md "Resource limits"): four-plus orders above any
+# Resource ceilings (docs/spec.md "Resource limits"): four-plus orders above any
 # real clip (<=150 frames, mesh counts in the thousands), sized to stop
 # decompression bombs without rejecting legitimate submissions.
 NPZ_MAX_FILE_BYTES = 1 << 30

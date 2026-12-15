@@ -2,13 +2,13 @@
 
 This is the operative protocol of the public evaluation toolkit
 (evaluator v1). Protocol text never overrides the specification
-(`SPEC.md` is normative for the prediction and submission format; the
+(`docs/spec.md` is normative for the prediction and submission format; the
 versioned evaluator, for the scoring).
 
 ## 0. Status
 
 Evaluator v1. The public manifest is
-frozen at `src/egohoir_eval/datasets/manifests/source_manifest.tsv` (522 clips, windows
+`src/egohoir_eval/datasets/manifests/source_manifest.tsv` (522 clips, windows
 of at most 150 frames) and is consumed as an input — nothing here
 re-derives,
 re-filters, or de-duplicates it. Benchmark GT is excluded from the
@@ -65,8 +65,8 @@ formal scoring runs organizer-side.
   HOI4D 133, H2O 60, FPHA 48). The manifest is the single roster for
   obtaining the clips and for validation; participants never maintain a
   second roster.
-- The manifest carries name-based source identification only; the
-  frozen manifest is `src/egohoir_eval/datasets/manifests/source_manifest.tsv`.
+- The manifest carries name-based source identification only; it is
+  `src/egohoir_eval/datasets/manifests/source_manifest.tsv`.
 - Evaluation iterates the manifest, not the prediction directory:
   missing, invalid, blocked, and gate-failed clips stay in the fixed
   denominator.
@@ -75,7 +75,7 @@ formal scoring runs organizer-side.
 
 ## 4. Prediction format
 
-`SPEC.md` is the normative prediction specification (arrays, shapes,
+`docs/spec.md` is the normative prediction specification (arrays, shapes,
 dtypes, coordinate conventions, validity semantics). The static
 validator (`egohoir-validate-predictions`) checks the
 machine-checkable parts — names, shapes, dtypes, masks, face indices,
@@ -89,7 +89,7 @@ declaration (§6) covers a method's training data.
 
 - The submission container, its manifest schema
   (`egohoir-eval.submission.v1`, with benchmark id and training-data
-  declaration), and the packager are specified in `SPEC.md` ("Submission
+  declaration), and the packager are specified in `docs/spec.md` ("Submission
   packages") and `src/egohoir_eval/schemas/submission.schema.json`.
 - The packager validates before packing (prediction-level check against
   the public manifest, including the track's array set; legal missing
@@ -126,7 +126,7 @@ declaration (§6) covers a method's training data.
 
 Hand pose (global and wrist-relative), object surface geometry, object
 motion, hand–object relative geometry, recovery availability, and the
-coverage-aware system score, summarized in `SPEC.md` ("Official
+coverage-aware system score, summarized in `docs/spec.md` ("Official
 scoring") and implemented by the versioned evaluator (`egohoir_eval.eval.scoring`),
 which is normative for the algorithms. The protocol-level rules:
 
@@ -136,12 +136,12 @@ which is normative for the algorithms. The protocol-level rules:
   failed registration gate — stays in the denominator and scores zero.
   The denominator is the track's own: the clips of the population on the
   hand–object track; their annotated hand-frame instances on the hand-only
-  track, a clip weighed by its own (`SPEC.md`, "Official scoring").
+  track, a clip weighed by its own (`docs/spec.md`, "Official scoring").
   A failure on the organizer's side is not a result of the method (§8).
 - Mean errors are reported per metric and do not enter the score. On the
   hand-only track the mean the leaderboard reports is the one over every
   valid hand-frame instance — a clip's error weighs its valid
-  instances; the per-clip mean is reported next to it (`SPEC.md`,
+  instances; the per-clip mean is reported next to it (`docs/spec.md`,
   "Official scoring").
 - An object prediction that does not pass evaluation is a legal scored
   outcome: the clip scores zero in the hand–object track (its hand

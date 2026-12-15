@@ -9,7 +9,7 @@ source datasets, and hand them straight to your model and the
 [evaluation toolkit](../README.md).
 
 ```text
-frozen Source Manifest  ->  acquire sources (auto or manual)  ->
+Source Manifest  ->  acquire sources (auto or manual)  ->
 dataset adapters        ->  exact RGB windows  ->  native dataset  ->
 verify  ->  run your model  ->  predictions/<slice_id>.npz
 ```
@@ -17,11 +17,11 @@ verify  ->  run your model  ->  predictions/<slice_id>.npz
 ## 1. Dataset overview and manifest
 
 Each benchmark clip is a fixed window (`source_frame_ids`) of one camera
-stream of one source recording. The frozen manifest
+stream of one source recording. The manifest
 (`src/egohoir_eval/datasets/manifests/source_manifest.tsv`, schema
 `egohoir-eval.datasets.source_manifest.v1`) is the single roster for
 obtaining clips and for validation — you never maintain a second list.
-It is a generated, frozen artifact: never hand-edited, never
+It is a generated artifact: never hand-edited, never
 re-derived client-side, and directly consumable by
 `egohoir-validate-predictions`.
 
@@ -39,8 +39,7 @@ sequence identity) · `camera_stream` · `source_frame_ids`
 (`0-based:<first>..<last>`, contiguous) · `object_prompt` (canonical
 official label; runtime convention: `_` → space).
 
-**Dataset version.** The frozen roster is version `v1` (frozen on
-2026-12-03) and is identified by the sha256 of the TSV file
+**Dataset version.** The roster is version `v1` and is identified by the sha256 of the TSV file
 (`1a217cf6a647c978d2797cf474797a77adb5c230ca23db7a4b4280e1caca46b3`).
 `egohoir-prepare` records it in `preparation_report.json` (`manifest_identity`)
 and `egohoir-verify` in `verification_report.json` (`manifest_digest`,
@@ -309,7 +308,7 @@ uv run egohoir-verify --root ./egohoir-data --report verify.json
 The report goes to `<root>/verification_report.json` unless `--report`
 says otherwise.
 
-Checks: population and per-dataset counts against the frozen manifest,
+Checks: population and per-dataset counts against the manifest,
 existence, decodability (real images, not just file names), decoded
 frame counts, resolutions, fps, frame numbering (exactly `0..N-1`, no
 missing/duplicate indices), no unexpected clip directories, provenance
@@ -319,7 +318,7 @@ paths, fields matching the roster). Statuses distinguish `VALID`,
 `MISSING`, `FRAME_COUNT_MISMATCH`, `RESOLUTION_MISMATCH`,
 `FPS_MISMATCH`, `INVALID_VIDEO`, `INVALID_FRAMES`,
 `PROVENANCE_MISMATCH`. The roster itself is named in the report by its
-digest and, for the frozen Source Manifest, its dataset version.
+digest and, for the shipped Source Manifest, its dataset version.
 
 What the verifier does **not** establish: that the decoded pixels equal
 another copy of the same frames (an earlier download, a differently
@@ -343,12 +342,12 @@ for line in open("egohoir-data/native_manifest.jsonl"):
 ```
 
 Prediction arrays, shapes, dtypes, and validity semantics are specified
-in [`SPEC.md`](../SPEC.md); the clip timeline is frames `0..frames-1`.
+in [`docs/spec.md`](spec.md); the clip timeline is frames `0..frames-1`.
 
 ## 9. From clips to a submission
 
 The commands are in the root README, §5 "Validate and package" (the base
-environment). The frozen manifest they take
+environment). The manifest they take
 (`src/egohoir_eval/datasets/manifests/source_manifest.tsv`) is the same roster the dataset was
 built from — no conversion step, no second list.
 

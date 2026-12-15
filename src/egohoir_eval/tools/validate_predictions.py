@@ -7,7 +7,7 @@ check can validate — array names, shapes, dtypes, masks, face indices,
 rigid-pose structure, frame counts against the manifest, tier
 compatibility with the benchmark, and clip-id bookkeeping. Coordinate
 conventions, physical scale, and privileged inputs are declared
-conventions (SPEC.md) that no static validator can prove.
+conventions (docs/spec.md) that no static validator can prove.
 
 Manifest formats (auto-detected by extension):
   .tsv   the authoritative public manifest (header row, tab-separated;

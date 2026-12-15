@@ -1,7 +1,7 @@
 # EgoHOIR v1 — Prediction and submission specification
 
 What a participant delivers, the conventions it must follow, and how it
-is packaged. Participation rules are in `PROTOCOL.md`; the tools named
+is packaged. Participation rules are in `docs/protocol.md`; the tools named
 below are in this repository.
 
 ## Tracks
@@ -11,11 +11,11 @@ below are in this repository.
 | hand-only | `egohoir-v1-native-hand` | egocentric RGB video | the two hand arrays |
 | hand–object | `egohoir-v1-native-hoi` | egocentric RGB video + the official object name | the two hand arrays and the four object arrays |
 
-One population of 522 clips, the frozen Source Manifest
+One population of 522 clips, defined by the Source Manifest
 `src/egohoir_eval/datasets/manifests/source_manifest.tsv`. Neither track provides
 ground-truth geometry, masks, camera intrinsics or depth, and a method may
 not use such privileged annotations of the source datasets as additional
-inference inputs (`PROTOCOL.md` §2).
+inference inputs (`docs/protocol.md` §2).
 
 ## Input arrays
 
@@ -77,7 +77,7 @@ this directory, and the bundle it writes is flat
 - **Validity masks**: `*_valid == False` marks a row unusable; unusable
   values are retained unchanged.
 
-Units, coordinate semantics and the privileged-input rule (`PROTOCOL.md`
+Units, coordinate semantics and the privileged-input rule (`docs/protocol.md`
 §2) are declared conventions that no static file check can prove; the
 training-data declaration (under "Submission packages") covers a method's
 training data.
@@ -89,7 +89,7 @@ training data.
   output (a blocked evaluation, a failed registration gate) stays in the
   denominator and contributes zero. A failure on the organizer's side —
   a reference or evaluator error — is not a result of the method: the run
-  is reported as not completed (`PROTOCOL.md` §8).
+  is reported as not completed (`docs/protocol.md` §8).
 - What a clip weighs is the track's own. Hand–object track: every clip
   weighs the same — `S = (1/N) Σ A_i Q_i`, `a = (1/N) Σ A_i`,
   `q = Σ A_i Q_i / Σ A_i`, over the N clips of the population. Hand-only
@@ -173,7 +173,7 @@ submission.zip
   prediction, scored zero — or marked through the validity masks.
 - `source_manifest` is stamped by the packager: it names the population
   the bundle was built for (`schema` and `dataset_version` appear only
-  when that is the frozen Source Manifest). A bundle without it stays
+  when that is the Source Manifest this toolkit ships). A bundle without it stays
   valid.
 - `training_data_declaration` is your own statement (template
   `src/egohoir_eval/schemas/declaration.example.json`, shipped unacknowledged).
@@ -202,7 +202,7 @@ Everything in this repository is released together as **EgoHOIR v1**:
 |---|---|---|
 | evaluator | `v1` | reports carry `egohoir-eval.report.v1` |
 | submission protocol | `v1` | `egohoir-eval.submission.v1` — the only accepted one |
-| data | `v1`, frozen on 2026-12-03 | `egohoir-eval.datasets.source_manifest.v1` |
+| data | `v1` | `egohoir-eval.datasets.source_manifest.v1` |
 | seed set | `public-v1` | `src/egohoir_eval/seeds/public-v1.json` — the default of `--seed-set` |
 
 Every report names the evaluator version, the seed set and the manifest it consumed.

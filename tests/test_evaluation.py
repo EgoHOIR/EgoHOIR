@@ -147,7 +147,7 @@ def _object_mesh_replaced(source: Path, vertices: np.ndarray, target: Path) -> P
 def test_registration_that_cannot_end_is_a_failed_gate(report, tmp_path):
     """A registration that cannot end on the prediction's geometry — here a mesh twelve
     times too large, whose scale optimum sits on the search boundary — is not evaluable
-    for reasons of the method's own output (SPEC.md, "Official scoring"): the gate fails
+    for reasons of the method's own output (docs/spec.md, "Official scoring"): the gate fails
     and nothing is raised, so the clip scores zero instead of failing the evaluation."""
     with np.load(PREDICTION, allow_pickle=False) as archive:
         vertices = archive["object_vertices"]
@@ -190,7 +190,7 @@ def test_prediction_surface_without_area_fails_the_gate(tmp_path):
 def test_reference_surface_without_area_is_not_the_predictions_failure(tmp_path):
     """The reference's surfaces are sampled outside the rule above: a reference that
     cannot be sampled is the organizer's side. It is raised, and the runner keeps it as
-    an infrastructure failure — never a zero of the method (PROTOCOL.md, section 8)."""
+    an infrastructure failure — never a zero of the method (docs/protocol.md, section 8)."""
     from egohoir_eval.eval.core.registration import RealGeometryError
     from egohoir_eval.evaluate_benchmark import INFRASTRUCTURE_STATUSES, evaluate_clip
 

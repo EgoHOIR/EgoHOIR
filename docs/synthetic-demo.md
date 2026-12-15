@@ -4,7 +4,7 @@ A procedural example — fixed seeds, no benchmark data, no real ground
 truth, no real RGB. Its reference is **not** benchmark GT and nothing run
 on it is an official result; it exists so the whole submission path can be
 exercised without any source data, in the base environment (`numpy` only).
-Array definitions: [`SPEC.md`](../SPEC.md).
+Array definitions: [`docs/spec.md`](spec.md).
 
 Every command runs from the repository root, through uv. `$D` is a scratch
 directory for the demo's files (the `$D` of the root README's step 2):

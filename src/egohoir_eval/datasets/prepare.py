@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Unified dataset preparation CLI for the EgoHOIR benchmark inputs.
 
-Workflow (PROTOCOL.md §3): the frozen Source Manifest is the single
+Workflow (docs/protocol.md §3): the frozen Source Manifest is the single
 roster; this tool turns it into a native dataset directory of standard
 RGB clips. It never re-selects samples and never touches GT.
 
