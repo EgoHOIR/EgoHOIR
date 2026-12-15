@@ -429,7 +429,7 @@ def main(argv: list[str] | None = None) -> int:
         print(f"  missing: {counts.get(STATUS_MISSING)} clips")
     print(f"  roster:          {version_label(identity)}")
     print(f"  report: {report_path}")
-    if subset:
+    if outcome == "selected_dataset_verified":
         print("  NOTE: subset verification passed != full dataset preparation.")
     return 0 if complete else 1
 

@@ -454,6 +454,15 @@ def test_gate_cli_accepts_a_zip_bundle(tmp_path, capsys):
     assert report["bundle"] == str(archive) and report["slices_validated"] == 1
 
 
+def test_gate_cli_names_a_path_without_a_bundle(tmp_path, capsys):
+    """A path with no bundle at it is BUNDLE_MISSING."""
+    code = validate_submission.main([str(tmp_path / "submission.zip"), "--manifest",
+                                     str(_tsv_manifest(tmp_path / "m.tsv"))])
+    report = json.loads(capsys.readouterr().out)
+    assert code == 1 and report["status"] == "REJECTED"
+    assert [f["code"] for f in report["findings"]] == ["BUNDLE_MISSING"]
+
+
 def test_gate_cli_leaves_no_scratch_behind_for_a_directory_bundle(tmp_path):
     """No roster file is derived on disk any more: gating a directory creates
     nothing under TMPDIR."""

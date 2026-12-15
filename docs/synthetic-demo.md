@@ -43,8 +43,8 @@ cp src/egohoir_eval/schemas/declaration.example.json $D/declaration.json
 uv run egohoir-pack --predictions $D/predictions \
     --manifest $D/syn/demo_manifest.tsv --benchmark egohoir-v1-native-hand \
     --method-name "my-method" --contact "me@example.org" \
-    --declaration $D/declaration.json --output $D/submission.zip
-uv run egohoir-validate-submission $D/submission.zip \
+    --declaration $D/declaration.json --output $D/submission_hand.zip
+uv run egohoir-validate-submission $D/submission_hand.zip \
     --manifest $D/syn/demo_manifest.tsv
 ```
 

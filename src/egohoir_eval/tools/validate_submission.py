@@ -372,6 +372,8 @@ def main(argv: list[str] | None = None) -> int:
         limits = _zip_limits(args)
         roster_manifest = manifest_identity(args.manifest)
         roster = load_roster(args.manifest)
+        if not bundle.exists():
+            raise Rejected(f"BUNDLE_MISSING: {bundle} does not exist")
         if bundle.is_file() and bundle.suffix.lower() == ".zip":
             report = validate_archive(bundle, roster, limits, roster_manifest)
             report["bundle"] = str(bundle)

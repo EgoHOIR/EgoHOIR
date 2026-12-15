@@ -1253,7 +1253,7 @@ def test_sources_dir_convention(tmp_path, monkeypatch):
 
 
 @needs_ffmpeg
-def test_verify_full_and_subset(workspace):
+def test_verify_full_and_subset(workspace, capsys):
     tmp_path, manifest, sources_map = workspace
     output = tmp_path / "egohoir-data"
     prepare_mod.main(["--manifest", str(manifest), "--relaxed-manifest",
@@ -1273,6 +1273,18 @@ def test_verify_full_and_subset(workspace):
     subset = json.loads((tmp_path / "subset.json").read_text())
     assert subset["status"] == "complete_subset"
     assert subset["scope_note"]
+    assert "subset verification passed" in capsys.readouterr().out
+
+    # one clip of the subset not built, and not listed as built
+    shutil.rmtree(output / "clips" / "001998")
+    native = output / "native_manifest.jsonl"
+    native.write_text("".join(line for line in native.read_text(encoding="utf-8").splitlines(keepends=True)
+                              if json.loads(line)["clip_id"] != "001998"), encoding="utf-8")
+    assert verify_mod.main(["--root", str(output), "--manifest", str(manifest),
+                            "--relaxed-manifest", "--dataset", "hot3d"]) == 1
+    out = capsys.readouterr().out
+    assert "partial_dataset: 1/2 clips VALID" in out
+    assert "subset verification passed" not in out
 
 
 @needs_ffmpeg
