@@ -1,0 +1,67 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "title": "egohoir-eval benchmark result",
+  "type": "object",
+  "required": ["schema", "benchmark_id", "track", "status", "evaluation_completed",
+               "evaluator_version", "seed_set", "population", "scores", "metric_means", "status_counts"],
+  "additionalProperties": false,
+  "properties": {
+    "schema": {"const": "egohoir-eval.benchmark-result.v1"},
+    "benchmark_id": {"type": "string", "minLength": 1},
+    "track": {"enum": ["hand", "hand_object"]},
+    "status": {"enum": ["completed", "completed_with_infrastructure_errors"]},
+    "evaluation_completed": {"type": "boolean"},
+    "evaluator_version": {"type": "string", "minLength": 1},
+    "seed_set": {"type": "string", "minLength": 1},
+    "report_schema": {"type": "string", "minLength": 1},
+    "population": {
+      "type": "object",
+      "required": ["expected_clips", "evaluated_clips"],
+      "additionalProperties": false,
+      "properties": {
+        "expected_clips": {"type": "integer", "minimum": 1},
+        "evaluated_clips": {"type": "integer", "minimum": 0},
+        "expected_hand_frames": {"type": "integer", "minimum": 0}
+      }
+    },
+    "scores": {
+      "type": "object",
+      "required": ["S", "a", "q", "formula", "caps_m"],
+      "additionalProperties": false,
+      "properties": {
+        "S": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "a": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "q": {"type": ["number", "null"], "minimum": 0, "maximum": 1},
+        "formula": {"type": "string"},
+        "caps_m": {
+          "type": "object",
+          "minProperties": 1,
+          "additionalProperties": {"type": "number", "exclusiveMinimum": 0}
+        }
+      }
+    },
+    "metric_means": {
+      "type": "object",
+      "additionalProperties": {
+        "type": "object",
+        "required": ["mean_m", "clips"],
+        "additionalProperties": false,
+        "properties": {
+          "mean_m": {"type": ["number", "null"]},
+          "clips": {"type": "integer", "minimum": 0},
+          "hand_frame_mean_m": {"type": ["number", "null"]},
+          "valid_hand_frames": {"type": "integer", "minimum": 0}
+        }
+      }
+    },
+    "status_counts": {
+      "type": "object",
+      "additionalProperties": {"type": "integer", "minimum": 0}
+    },
+    "unknown_prediction_files": {
+      "type": "array",
+      "items": {"type": "string"}
+    },
+    "elapsed_seconds": {"type": "number"}
+  }
+}

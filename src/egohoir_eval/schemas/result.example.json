@@ -1,0 +1,53 @@
+{
+  "schema": "egohoir-eval.benchmark-result.v1",
+  "benchmark_id": "egohoir-v1-native-hoi",
+  "track": "hand_object",
+  "status": "completed",
+  "evaluation_completed": true,
+  "evaluator_version": "v1",
+  "seed_set": "public-v1",
+  "report_schema": "egohoir-eval.report.v1",
+  "population": {
+    "expected_clips": 1,
+    "evaluated_clips": 1
+  },
+  "scores": {
+    "S": 0.992481472047619,
+    "a": 1.0,
+    "q": 0.992481472047619,
+    "formula": "S=(1/N)sum(A_i*Q_i); a=(1/N)sum(A_i); q=sum(A_i*Q_i)/sum(A_i)",
+    "caps_m": {
+      "D_N": 0.45,
+      "D_V": 0.2,
+      "D_L": 0.05,
+      "D_HO_V": 0.4,
+      "D_HO_L": 0.35
+    }
+  },
+  "metric_means": {
+    "D_N": {
+      "mean_m": 0.004141707,
+      "clips": 1
+    },
+    "D_V": {
+      "mean_m": 0.001654284,
+      "clips": 1
+    },
+    "D_L": {
+      "mean_m": 3.9996e-05,
+      "clips": 1
+    },
+    "D_HO_V": {
+      "mean_m": 0.00532751,
+      "clips": 1
+    },
+    "D_HO_L": {
+      "mean_m": 0.002099556,
+      "clips": 1
+    }
+  },
+  "status_counts": {
+    "VALID": 1
+  },
+  "unknown_prediction_files": []
+}

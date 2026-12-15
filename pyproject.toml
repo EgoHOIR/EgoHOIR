@@ -1,0 +1,51 @@
+# The project file for uv. `uv sync` makes the environment, installs the
+# toolkit into it as a package (src/egohoir_eval) with its commands, and
+# uv.lock pins every package of it, the versions below included.
+
+[build-system]
+requires = ["uv_build>=0.12.1,<0.14"]
+build-backend = "uv_build"
+
+[project]
+name = "egohoir-eval"
+version = "1.0.0"
+requires-python = ">=3.12"
+dependencies = [
+    "numpy==2.5.4",
+    "jsonschema==4.26.0",
+]
+
+# The commands: `uv run <command>` (README.md, Get started). The first two
+# prepare and check the benchmark inputs; the next three take a prediction
+# directory to a submission and it past the gate; the next two evaluate;
+# the last one generates the synthetic demo.
+[project.scripts]
+egohoir-prepare = "egohoir_eval.datasets.prepare:main"
+egohoir-verify = "egohoir_eval.datasets.verify:main"
+egohoir-validate-predictions = "egohoir_eval.tools.validate_predictions:main"
+egohoir-pack = "egohoir_eval.tools.pack_submission:main"
+egohoir-validate-submission = "egohoir_eval.tools.validate_submission:main"
+egohoir-evaluate = "egohoir_eval.evaluate:main"
+egohoir-evaluate-benchmark = "egohoir_eval.evaluate_benchmark:main"
+egohoir-demo = "egohoir_eval.example.synthetic.generate_demo:main"
+
+# The base environment is `uv sync`; the evaluation environment is
+# `uv sync --group eval`; the test suite needs `--group test` as well.
+# Every version below is the one the organizers' published numbers were
+# computed with, on Python 3.12: move one together with the organizers'
+# environment.
+[dependency-groups]
+eval = [
+    "scipy==1.18.1",
+    "trimesh==5.2.0",
+]
+test = [
+    "pytest>=8",
+]
+
+# Resolved against PyPI on whatever machine runs `uv lock`: a mirror set in
+# the uv configuration of that machine would otherwise be written into uv.lock.
+[[tool.uv.index]]
+name = "pypi"
+url = "https://pypi.org/simple"
+default = true
