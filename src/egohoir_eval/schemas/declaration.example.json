@@ -1,0 +1,7 @@
+{
+  "public_sets_used": ["<every public dataset whose training split was used, or []>"],
+  "source_recordings_used": ["<dataset-level recording ids used for training or fine-tuning, or [\"none\"]>"],
+  "evaluated_overlap": "<list any overlap with evaluated recordings, or \"none\">",
+  "license_acknowledged": false,
+  "notes": "<free text: pretraining, synthetic data, fine-tuning, shared backends... — set license_acknowledged to true ONLY after reading and accepting each source dataset's license>"
+}

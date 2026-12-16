@@ -1,0 +1,21 @@
+{
+  "schema": "egohoir-eval.seed-set.v1",
+  "name": "public-v1",
+  "derivation": "each seed is the first 4 bytes (big-endian) of sha256(\"egohoir-eval/seed-set/public-v1/\" + role); roles: registration/<stream>/method, registration/<stream>/gt, exam_points, assignment_pool",
+  "registration": {
+    "fit": {
+      "method": 3193331924,
+      "gt": 2991581909
+    },
+    "selection": {
+      "method": 584810291,
+      "gt": 3376647624
+    },
+    "final_eval": {
+      "method": 182636196,
+      "gt": 1207299390
+    }
+  },
+  "exam_points": 4248338952,
+  "assignment_pool": 3364372171
+}

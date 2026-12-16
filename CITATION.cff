@@ -1,0 +1,91 @@
+cff-version: 1.2.0
+message: "If egohoir-eval or the EgoHOIR benchmark is used, please cite it as below."
+title: egohoir-eval
+type: software
+authors:
+  - family-names: Wu
+    given-names: Junzhe
+    affiliation: "Tsinghua University"
+  - family-names: Yu
+    given-names: Mingrui
+    affiliation: "University of California, Berkeley"
+  - family-names: Tan
+    given-names: Tiao
+    affiliation: "Tsinghua University"
+  - family-names: Li
+    given-names: Zheng
+    affiliation: "The Hong Kong University of Science and Technology"
+  - family-names: Sun
+    given-names: Jiaqi
+    affiliation: "Motphys"
+  - family-names: Chen
+    given-names: Bokui
+    affiliation: "Tsinghua University"
+  - family-names: Zuo
+    given-names: Xingxing
+    affiliation: "Mohamed bin Zayed University of Artificial Intelligence"
+  - family-names: Cui
+    given-names: Hanqing
+    affiliation: "Motphys"
+  - family-names: Jia
+    given-names: Yufei
+    affiliation: "Tsinghua University"
+version: 1.0.0
+date-released: "2026-12-01"
+license: MIT
+url: "https://egohoir.github.io"
+abstract: >-
+  Public toolkit of the EgoHOIR hand-object benchmark: it obtains the
+  benchmark inputs, specifies the prediction format and its conventions,
+  validates and packages a method's predictions, and carries the
+  evaluator. Benchmark ground truth is not distributed with this toolkit.
+keywords:
+  - hand-object interaction
+  - evaluation
+  - benchmark
+  - computer vision
+  - egocentric video
+  - 3D reconstruction
+  - real-to-sim
+  - robot learning
+identifiers:
+  - type: url
+    value: "https://arxiv.org/abs/2612.20864"
+    description: "arXiv preprint of the EgoHOIR benchmark paper"
+preferred-citation:
+  type: article
+  title: "EgoHOIR: A Benchmark for Hand-Object Interaction Recovery from Egocentric Video"
+  authors:
+    - family-names: Wu
+      given-names: Junzhe
+      affiliation: "Tsinghua University"
+    - family-names: Yu
+      given-names: Mingrui
+      affiliation: "University of California, Berkeley"
+    - family-names: Tan
+      given-names: Tiao
+      affiliation: "Tsinghua University"
+    - family-names: Li
+      given-names: Zheng
+      affiliation: "The Hong Kong University of Science and Technology"
+    - family-names: Sun
+      given-names: Jiaqi
+      affiliation: "Motphys"
+    - family-names: Chen
+      given-names: Bokui
+      affiliation: "Tsinghua University"
+    - family-names: Zuo
+      given-names: Xingxing
+      affiliation: "Mohamed bin Zayed University of Artificial Intelligence"
+    - family-names: Cui
+      given-names: Hanqing
+      affiliation: "Motphys"
+    - family-names: Jia
+      given-names: Yufei
+      affiliation: "Tsinghua University"
+  year: 2026
+  url: "https://arxiv.org/abs/2612.20864"
+  identifiers:
+    - type: url
+      value: "https://arxiv.org/abs/2612.20864"
+      description: "arXiv:2612.20864"

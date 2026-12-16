@@ -1,0 +1,20 @@
+{
+  "schema": "egohoir-eval.example.synthetic.v1",
+  "name": "synthetic",
+  "nature": "procedurally generated; contains no benchmark data, no real GT, and no real RGB",
+  "generator": "generate_demo.py (fixed seed 20261201)",
+  "frames": 150,
+  "injected_errors": {
+    "hand": "+8 mm along x (mpjpe_cam = 0.008, mpjpe_rr = 0)",
+    "object": "object-local rot_y(0.03 rad) + 4 mm along x (D_N ~ 4.1 mm)"
+  },
+  "files": {
+    "ground_truth.npz": "synthetic reference in full six-array form (a synthetic reference, NOT benchmark GT)",
+    "prediction.npz": "synthetic prediction = reference plus the injected errors (hand–object track file)",
+    "prediction_hand_only.npz": "the hand arrays of the prediction (hand-only track file)",
+    "demo_manifest.tsv": "the demo clip in the Source Manifest's columns (synthetic fixture, not the 522-clip manifest)",
+    "reference.jsonl": "the demo pair as a reference list for evaluate_benchmark.py"
+  },
+  "usage": "python example/synthetic/generate_demo.py --output <dir>  (numpy only)",
+  "submission_protocol": "egohoir-eval.submission.v1"
+}
